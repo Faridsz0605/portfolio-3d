@@ -10,7 +10,7 @@ const site = {
     home: {
       title: "Farid Sayago — AI & Data Engineer | Portafolio",
       description:
-        "Farid Sayago es AI & Data Engineer en Bogotá, Colombia. Pipelines ETL/ELT, modelos de datos, BI y agentes de IA con límites claros, en Snowflake, Azure y AWS.",
+        "Farid Sayago es AI & Data Engineer en Bogotá, Colombia. Construye pipelines ETL/ELT, modelos de datos y BI sobre Snowflake, Databricks, Azure y AWS.",
     },
     blog: {
       title: "Notas — Farid Sayago, AI & Data Engineer",
@@ -18,9 +18,9 @@ const site = {
         "Notas sobre ingeniería de datos, MLOps, Python e infraestructura en la nube.",
     },
     services: {
-      title: "Servicios de ingeniería de IA y datos — Farid Sayago",
+      title: "Servicios de ingeniería de datos — Farid Sayago",
       description:
-        "Agentes de IA y automatización con LLM con límites claros, además de pipelines ETL/ELT, integraciones, APIs de datos y reportería.",
+        "Pipelines ETL/ELT, integraciones entre sistemas y reportería automática, hechos para mantenerse.",
     },
     about: {
       title: "Sobre Farid Sayago — AI & Data Engineer",
@@ -91,7 +91,7 @@ const site = {
         result:
           "La migración llegó a producción. Trabajé en ella con equipos en India y gestioné los sprints en Azure DevOps.",
         role: ["Participé en la migración a producción de las bases de datos on-premise de SQL Server a Snowflake, con equipos en India.", "Desplegué infraestructura de datos a producción y gestioné sprints en Azure DevOps."],
-        decisions: [],
+        decisions: ["Las tablas de SQL Server se homologaron, revisaron y unificaron para que el flujo de datos fuera más eficiente.", "Los pipelines que podían resolverse como vistas en Snowflake se cambiaron a vistas."],
       },
       {
         id: "crm-ingestion",
@@ -106,11 +106,11 @@ const site = {
           "Snowflake",
           "BI",
         ],
-        stack: ["Power Apps", "Power Automate", "Python", "Azure Data Factory", "Snowflake"],
+        stack: ["Power Apps", "Power Automate", "Python", "Polars", "Azure Data Factory", "Snowflake"],
         result:
           "Los datos de los CRMs se cargan solos y llegan modelados a CMI y BI.",
         role: ["Automaticé la ingesta de los CRMs internos conectando Power Apps, Power Automate, Python, Snowflake y Azure Data Factory.", "Dejé los datos modelados disponibles para los equipos de CMI y BI."],
-        decisions: [],
+        decisions: ["Python con librerías como Polars en lugar de PySpark: el histórico y el volumen del warehouse en Snowflake no lo exigían."],
       },
       {
         id: "hr-olap",
@@ -132,11 +132,11 @@ const site = {
         problem:
           "Los investigadores necesitaban más de 100 GB de datos de comercio exterior colombiano en un formato que pudieran analizar.",
         pipeline: ["Extracción", "Transformación", "Carga"],
-        stack: ["Python", "Técnicas de big data"],
+        stack: ["Python", "Polars", "Técnicas de big data"],
         result:
           "Un pipeline ETL funcional sobre todo el conjunto de datos, que alimentó la investigación que coescribí sobre inflación y alimentación en Colombia.",
         role: ["Diseñé y construí los pipelines de extracción, transformación y carga.", "Trabajé con un equipo multidisciplinario.", "Coescribí una investigación sobre un plan alimenticio y el impacto de la inflación en Colombia, desde el análisis y la ingeniería de datos."],
-        decisions: ["Técnicas de big data y librerías de Python para manejar más de 100 GB."],
+        decisions: ["Python con librerías como Polars para procesar más de 100 GB, sin PySpark."],
       },
     ],
   },
@@ -209,13 +209,14 @@ const site = {
     title: "Herramientas, según su función",
     intro: "Agrupadas por el lugar que ocupa cada una en un pipeline.",
     layers: [
-      { id: "ingest", name: "Ingesta e integración", items: ["Azure Data Factory", "Power Automate", "Dataflows", "Power Query / M", "APIs"] },
+      { id: "ingest", name: "Ingesta e integración", items: ["Azure Data Factory", "Power Automate", "Dataflows", "Power Query / M", "REST APIs"] },
       { id: "process", name: "Procesamiento", items: ["Python", "Pandas", "Polars", "Dask", "SQL", "T-SQL"] },
-      { id: "store", name: "Almacenamiento y modelado", items: ["Snowflake", "Databricks", "SQL Server", "Data Warehouse", "Lakehouse", "Modelado OLAP / OLTP"] },
+      { id: "backend", name: "Backend", items: ["Flask", "Django"] },
+      { id: "store", name: "Almacenamiento y modelado", items: ["Snowflake", "Databricks", "SQL Server", "PostgreSQL", "Data Warehouse", "Lakehouse", "Modelado OLAP / OLTP"] },
       { id: "quality", name: "Calidad y gobierno", items: ["Calidad de datos (DQ)", "Gobierno de datos"] },
       { id: "cloud", name: "Cloud y DevOps", items: ["AWS", "Azure", "Azure DevOps", "Docker", "k3s", "Terraform", "GitHub Actions", "CI/CD", "Git"] },
       { id: "bi", name: "BI", items: ["Power BI", "DAX", "Power Apps", "Excel"] },
-      { id: "ai", name: "IA", items: ["Workflows multi-agente", "Claude Code", "Prompt engineering"] },
+      { id: "ai", name: "IA", items: ["Workflows multi-agente", "Claude Code", "Prompt engineering", "Anthropic", "Model Context Protocol"] },
     ],
   },
   certifications: {
@@ -318,9 +319,9 @@ const site = {
   },
   services: {
     kicker: "Servicios",
-    title: "Ingeniería de IA y datos, hecha para mantenerse",
+    title: "Ingeniería de datos, hecha para mantenerse",
     intro:
-      "Dos líneas de trabajo: IA que hace una tarea definida con límites claros, y la ingeniería de datos que la alimenta, igual que a tus reportes.",
+      "Pipelines, integraciones y reportería para equipos que todavía mueven datos a mano.",
     labels: {
       problem: "Problema",
       deliverables: "Qué recibes",
@@ -369,7 +370,6 @@ const site = {
       general: "General",
       role: "Oportunidad laboral",
       collaboration: "Colaboración",
-      "services-ai": "Servicios: ingeniería de IA",
       "services-data": "Servicios: ingeniería de datos",
     },
   },

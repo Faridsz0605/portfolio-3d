@@ -4,7 +4,7 @@ import { useLocation } from "react-router";
 import { useLocale } from "../i18n/useLocale";
 import { useHydrated } from "../lib/useHydrated";
 
-const TOPICS = ["general", "role", "collaboration", "services-ai", "services-data"];
+const TOPICS = ["general", "role", "collaboration", "services-data"];
 
 const Contact = () => {
   const { t } = useLocale();

@@ -29,6 +29,8 @@ pnpm exec cdk deploy
 
 If the account already has a GitHub OIDC provider (only one per account is allowed), add `-c githubOidcProviderArn=arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com` to every `cdk deploy`.
 
+Amplify rules apply at once, but **header changes (CSP, HSTS, cache) are served only after a new deployment**: run `gh workflow run deploy.yml` after `cdk deploy`.
+
 ## Moving sayagos.tech from Hostinger without downtime
 
 Do the steps in order. The nameservers change **last but one**, after Amplify has been tested.

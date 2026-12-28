@@ -1,6 +1,6 @@
 # Farid Sayago — AI & Data Engineer
 
-Bilingual (EN/ES) services site and portfolio at **[sayagos.tech](https://sayagos.tech)**: AI and data engineering services, case studies, an about page, a markdown blog, a CV download and a contact form. Every URL is prerendered to HTML. Dark by default with a light toggle.
+Bilingual (EN/ES) services site and portfolio at **[sayagos.tech](https://sayagos.tech)**: data engineering services, case studies, an about page, a markdown blog, a CV download and a contact form. Every URL is prerendered to HTML. Dark by default with a light toggle.
 
 ## Stack
 
