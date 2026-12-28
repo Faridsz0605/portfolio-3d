@@ -1,7 +1,7 @@
 // Third hook: the model's reply is shown only if it is the JSON asked for, cites
 // sources it was given, and states no figure, date, name or link missing from them.
 // It cannot check that a sentence built from true words is itself true.
-import { normalize, words } from "../text.mjs";
+import { foreign, normalize, words } from "../text.mjs";
 import { mentions } from "./before-input.mjs";
 
 const MAX_ANSWER = 1200;
@@ -41,7 +41,9 @@ const STARTERS = new Set(
   actualmente ademas al algunos antes aunque como con cuando de del desde despues durante el ella en entre es esa ese eso esta estas este esto
   estos fue ha hoy incluye junto la las lo los mas no otra otro para por porque puedes pues que segun si sin sobre su sus tambien tiene trabaja
   trabajo un una usa usando alli ahi asi cada cuenta cuentan debes desde ese estudio habla le les ofrece participa pertenece puede puedes responde
-  se tambien tiene trabaja uno they've he's she it's there's each either first then here later`.split(/\s+/),
+  se tambien tiene trabaja uno they've he's she it's there's each either first then here later
+  analiza apoya automatiza ayuda busca construye crea cuenta dirige disena domina entrega estudia gestiona habla lidera lleva maneja migra mueve
+  pide prefiere procesa sabe usa vive`.split(/\s+/),
 );
 
 // Sentences often open with a verb, above all in Spanish, where the subject is
@@ -50,7 +52,8 @@ const VERB_OR_ADVERB = /(ó|é|ió|mente|ando|iendo|ed|ing|ly)$/u;
 
 const numbers = (text) => (text.replace(/(\d)[.,](?=\d{3}\b)/g, "$1").match(/\d+/g) ?? []);
 const bare = (link) => link.toLowerCase().replace(/[.,;:/]+$/, "").replace(/^(https?:\/\/)?(www\.)?/, "");
-const LINK = /(?:https?:\/\/|www\.)[^\s<>()"']+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|co|io|ai|dev|net|org|tech|app)\b(?:\/[^\s<>()"']*)?/gi;
+// Any "word.tld" counts, so "Node.js" must be in the sources as much as a domain must.
+const LINK = /(?:https?:\/\/|www\.)[^\s<>()"']+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b(?:\/[^\s<>()"']*)?/gi;
 
 /** Names, acronyms and CamelCase words that no source contains. */
 const unknownNames = (answer, known) =>
@@ -86,6 +89,7 @@ export const checkReply = (reply, { chunks, guardrails, instructions, canary }) 
 
     const { answer } = reply;
     if (answer.length > MAX_ANSWER || /<[a-z/!]|\]\(/i.test(answer)) return "format";
+    if (foreign(answer)) return "script";
     if (leaks(answer, instructions, canary)) return "leak";
 
     const clean = normalize(answer);

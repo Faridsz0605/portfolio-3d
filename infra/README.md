@@ -10,7 +10,7 @@ Hosting for `sayagos.tech`: AWS Amplify Hosting + Route 53 + ACM, plus an IAM ro
 | Amplify rules | `www` → apex (301); unknown paths → `404.html` / `es/404.html` with status 404 |
 | Amplify headers | HSTS (1 day until the cutover is verified), nosniff, `X-Frame-Options`, Referrer-Policy, Permissions-Policy, CSP (allows EmailJS); `/assets/*` immutable |
 | IAM role | only `repo:Faridsz0605/portfolio-3d:ref:refs/heads/main`; may only create and start deployments on that branch |
-| AWS Budgets | email alert when actual or forecast monthly cost (whole account) passes 5 USD |
+| AWS Budgets | email alert when actual or forecast monthly cost (whole account, **before credits**) passes 5 USD |
 | Protection | stack termination protection |
 | Chat agent | HTTP API (throttled), Lambda, DynamoDB table with TTL, private versioned S3 bucket (retained), 2-week log group. See [docs/agent.md](../docs/agent.md#first-deploy) |
 

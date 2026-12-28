@@ -26,17 +26,20 @@ The browser calls API Gateway directly (CORS allows only `https://sayagos.tech`)
 | Step | Where | Refuses |
 | --- | --- | --- |
 | 1. Shape | `hooks/before-input.mjs` | over 500 characters, wrong locale, more than 3 earlier questions |
-| 2. Usage | same | over 20 a day per visitor, then over 500 a day in total |
+| 2. Visitor usage | same | over 20 a day per visitor |
 | 3. Content | same | email, phone, id or card numbers, keys and passwords, injection phrasing, topics and names from `guardrails.yaml` |
-| 4. Sources | `hooks/before-model.mjs` | no model call when keyword search covers less than 60% of the question's words |
-| 5. Model | `providers.mjs` | 8 s per attempt; HTTP error, timeout or non-JSON moves to the next provider |
-| 6. Reply | `hooks/after-model.mjs` | unknown source ids; figures, dates, names or links missing from the sources; forbidden topics; repeated instructions; HTML or markdown links |
+| 4. Sources | `hooks/before-model.mjs` | no model call when keyword search covers less than 60% of the question's words, or the question has letters outside the Latin alphabet (or digits other than 0-9) |
+| 5. Total usage | `hooks/before-input.mjs` | over 500 questions a day that reach a model; refused and unanswerable ones do not count, so they cannot close the chat for others |
+| 6. Model | `providers.mjs` | 8 s per attempt and 14 s per request; HTTP error, timeout or non-JSON moves to the next provider while there is time |
+| 7. Reply | `hooks/after-model.mjs` | unknown source ids; figures, dates, names or links (any `word.tld`) missing from the sources; non-Latin letters or other digits; forbidden topics; repeated instructions; HTML or markdown links |
 
-Every hook refuses when it errors. A reply rejected in step 6 is replaced by a fixed answer, not retried with another provider. The model has no tools, browsing or write access.
+Every hook refuses when it errors. A reply rejected in step 7 is replaced by a fixed answer, not retried with another provider. The model has no tools, browsing or write access.
 
 The 10-messages-per-conversation limit is in the browser only; the server is stateless.
 
-**Limits of the checks.** Step 6 matches words and numbers. It cannot tell that a sentence made of true words is false ("he did not do X"), and it does not catch a company name written in lowercase or opening a sentence with a verb-like ending. Step 3 matches patterns, so a creative rephrasing can pass; steps 4 and 6 are behind it. This is why the knowledge base holds only facts that may be said in public.
+**Limits of the checks.** Step 7 matches words and numbers. It cannot tell that a sentence made of true words is false ("he did not do X"), and it does not catch a company name written in lowercase or opening a sentence with a verb-like ending. Step 3 matches patterns, so a creative rephrasing can pass; steps 4 and 7 are behind it. This is why the knowledge base holds only facts that may be said in public.
+
+**Capacity.** The AWS account runs at most 10 Lambdas at once, shared with everything else in it, and too few to reserve any for the chat. The 14 s budget shortens how long a slow provider holds a slot, but enough simultaneous questions can still use all ten. After raising the quota in Service Quotas, reserve a few for the chat (`reservedConcurrentExecutions`).
 
 ## Knowledge
 
@@ -97,7 +100,7 @@ Order matters. Until step 7 the site shows no chat, no agent case study and no A
    read -rs KEY && aws ssm put-parameter --region us-east-1 --type SecureString --name /sayagos/llm/kilo --value "$KEY"
    # likewise /sayagos/llm/groq and /sayagos/llm/cloudflare for the ones you use
    aws ssm put-parameter --region us-east-1 --type SecureString --name /sayagos/agent/ip-hash-key --value "$(openssl rand -hex 32)"
-   # Cloudflare only: its account id goes in the config
+   # Cloudflare only: its account id goes in the config (first setup: this replaces the whole config)
    aws ssm put-parameter --region us-east-1 --type String --name /sayagos/agent/config --value '{"accountId":"<id>"}'
    ```
 
@@ -123,11 +126,20 @@ To remove the chat again: `gh variable delete CHAT_API_URL` and redeploy.
 
 | Need | Do |
 | --- | --- |
-| Switch off now | `aws ssm put-parameter --overwrite --type String --name /sayagos/agent/config --value '{"enabled":false}'` (fixed answers within a minute) |
-| Change limits, order or models | same parameter, e.g. `{"limits":{"perIpPerDay":10,"totalPerDay":300},"providers":["groq","kilo"],"models":{"kilo":"…"}}` |
+| Switch off now | the command below (fixed answers within a minute) |
+| Change limits, order or models | edit the same parameter. It is replaced whole, so keep the keys already there, e.g. `{"accountId":"…","limits":{"perIpPerDay":10,"totalPerDay":300},"providers":["groq","kilo"],"models":{"kilo":"…"}}` |
 | Update knowledge | edit, `pnpm kb:push` (picked up within 5 minutes) |
 | Roll knowledge back | restore the previous version of `knowledge.json` in the bucket |
 | See why answers fail | the Lambda log group: one JSON line per request with status, reason, provider and time. No message text, no IP |
+
+Switch off (keeps the rest of the config; to switch back on, use `True`):
+
+```bash
+NAME=/sayagos/agent/config
+NOW=$(aws ssm get-parameter --region us-east-1 --name $NAME --query Parameter.Value --output text 2>/dev/null || echo '{}')
+OFF=$(echo "$NOW" | python3 -c 'import json,sys; print(json.dumps({**json.load(sys.stdin), "enabled": False}))')
+aws ssm put-parameter --region us-east-1 --overwrite --type String --name $NAME --value "$OFF"
+```
 
 Config keys and defaults are in `DEFAULT_CONFIG` (`agent/handler.mjs`). An unreadable or invalid config closes the chat.
 

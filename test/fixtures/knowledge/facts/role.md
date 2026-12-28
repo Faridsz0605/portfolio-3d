@@ -3,7 +3,7 @@ id: role
 url: /about
 title_en: Current role
 title_es: Cargo actual
-keywords: [work, job, role, company, current, trabajo, cargo, empresa, actual]
+keywords: [profile, experience, experiencia, work, worked, job, role, company, current, trabajo, cargo, empresa, actual]
 approved: true
 ---
 ## en

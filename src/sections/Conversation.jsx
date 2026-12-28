@@ -23,7 +23,7 @@ const Conversation = ({ turns, copy }) => {
     <ol ref={list}>
       {turns.map((turn, i) => (
         <li key={i} className="border-b border-line py-6 last:border-0">
-          <p className="font-display text-2xl leading-snug">
+          <p className="break-words font-display text-2xl leading-snug">
             <span className="sr-only">{copy.you}: </span>
             {turn.q}
           </p>
@@ -31,7 +31,7 @@ const Conversation = ({ turns, copy }) => {
             <p className="mt-3 animate-pulse text-muted">{copy.thinking}</p>
           ) : (
             <div className="chat-answer">
-              <p className="mt-3 max-w-[62ch] whitespace-pre-line leading-8 text-muted">
+              <p className="mt-3 max-w-[62ch] whitespace-pre-line break-words leading-8 text-muted">
                 <span className="sr-only">{copy.answer}: </span>
                 {turn.answer}
               </p>

@@ -113,6 +113,46 @@ describe("chat handler", () => {
     expect((await ask(QUESTION, {}, "198.51.100.2")).code).toBe(200);
     expect((await ask(QUESTION, {}, "198.51.100.3")).code).toBe(429); // global limit
   });
+  it("does not let refused messages use up everyone's quota", async () => {
+    const { ask } = setup({ config: { limits: { totalPerDay: 3 } } });
+    for (let ip = 1; ip <= 25; ip++) {
+      for (let i = 0; i < 20; i++) await ask(i % 2 ? "What is his salary?" : "Who won the world cup?", {}, `198.51.100.${ip}`);
+    }
+    expect(await ask(QUESTION, {}, "203.0.113.1")).toMatchObject({ code: 200, status: "answered" });
+    await ask(QUESTION, {}, "203.0.113.2");
+    await ask(QUESTION, {}, "203.0.113.3");
+    expect((await ask(QUESTION, {}, "203.0.113.4")).code).toBe(429); // questions that reach a model do count
+  });
+  it("gives up on slow providers before holding a Lambda slot for long", async () => {
+    let clock = 0;
+    const { ask, calls } = setup({
+      deps: { now: () => clock },
+      mode: () => {
+        clock += 8000; // every attempt takes its full allowance and fails
+        return "quota";
+      },
+    });
+    expect((await ask()).status).toBe("fallback");
+    expect(calls).toHaveLength(2);
+    expect(clock).toBeLessThanOrEqual(16_000);
+  });
+  it("never logs a key, even when it is malformed", async () => {
+    const { ask, logs } = setup({
+      providerKey: async () => "SECRET-part\nSECRET-rest",
+      // What fetch does with such a header: it throws, quoting the value.
+      fetch: async (url, init) => new Headers(init.headers),
+    });
+    expect((await ask()).status).toBe("fallback");
+    expect(JSON.stringify(logs)).not.toMatch(/SECRET/);
+    expect(logs.filter((l) => l.failed)).toHaveLength(3);
+  });
+  it("answers in the visitor's language even when the configuration fails", async () => {
+    const { handler } = setup({ deps: { config: async () => { throw new Error("ssm"); } } });
+    const out = await handler(event({ message: "¿Dónde trabaja?", locale: "es" }));
+    expect(out.statusCode).toBe(503);
+    expect(JSON.parse(out.body).answer).toMatch(/No puedo responder/);
+    expect(JSON.parse(out.body).sources[0].url).toBe("/es/services");
+  });
   it("counts an IPv6 /64 as one visitor", () => {
     expect(visitorAddress("2001:db8:1:2:aaaa::1")).toBe(visitorAddress("2001:db8:1:2::9"));
     expect(visitorAddress("2001:db8::1")).toBe("2001:db8:0:0");

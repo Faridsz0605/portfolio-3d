@@ -57,7 +57,7 @@ export const localHandler = ({ knowledge, limits, mode, log, provider = process.
     log,
     allowTrialProviders: true,
     config: async () => ({
-      ...(provider && { providers: [provider], accountId: process.env.LLM_ACCOUNT_ID, timeoutMs: 20_000 }),
+      ...(provider && { providers: [provider], accountId: process.env.LLM_ACCOUNT_ID }),
       ...(process.env.LLM_MODEL && { models: { [provider]: process.env.LLM_MODEL } }),
       ...config,
       ...(limits && { limits }),
