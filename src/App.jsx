@@ -1,51 +1,46 @@
 import { lazy, Suspense } from "react";
-import Hero from "./sections/Hero";
-import Navbar from "./components/NavBar";
+import { Route, Routes } from "react-router";
 
-// Hero is the only eager WebGL Canvas. Everything else stays lazy to keep the
-// context budget safe and the first screen fast.
-const ShowcaseSection = lazy(() => import("./sections/ShowcaseSection"));
-const LogoShowcase = lazy(() => import("./sections/LogoShowcase"));
-const FeatureCards = lazy(() => import("./sections/FeatureCards"));
-const Experience = lazy(() => import("./sections/Experience"));
-const TechStack = lazy(() => import("./sections/TechStack"));
-const Contact = lazy(() => import("./sections/Contact"));
-const Footer = lazy(() => import("./sections/Footer"));
+import LocaleLayout from "./components/LocaleLayout";
+import { features } from "./config/features";
+import { getRoutePaths } from "./i18n/paths";
+import Home from "./pages/Home";
+import NotFound from "./pages/NotFound";
+
 const BlogIndex = lazy(() => import("./pages/BlogIndex"));
 const BlogPost = lazy(() => import("./pages/BlogPost"));
+const Services = lazy(() => import("./pages/Services"));
 
-const App = () => {
-  const path = window.location.pathname;
-  const isBlogRoute = path === "/blog" || path.startsWith("/blog/");
-  const blogSlug = path.replace(/^\/blog\/?/, "");
-
-  if (isBlogRoute) {
-    return (
-      <div className="site-shell">
-        <Navbar />
-        <Suspense fallback={null}>
-          {blogSlug ? <BlogPost slug={blogSlug} /> : <BlogIndex />}
-          <Footer />
-        </Suspense>
-      </div>
-    );
-  }
-
-  return (
-    <div className="site-shell">
-      <Navbar />
-      <Hero />
-      <Suspense fallback={null}>
-        <ShowcaseSection />
-        <LogoShowcase />
-        <FeatureCards />
-        <Experience />
-        <TechStack />
-        <Contact />
-        <Footer />
-      </Suspense>
-    </div>
-  );
+const ELEMENTS = {
+  "": <Home />,
+  blog: <BlogIndex />,
+  "blog/:slug": <BlogPost />,
+  services: <Services />,
 };
+
+const localeRoutes = (locale) => (
+  <Route
+    path={locale === "es" ? "es" : undefined}
+    element={<LocaleLayout locale={locale} />}
+  >
+    {getRoutePaths(features).map((p) =>
+      p === "" ? (
+        <Route key="index" index element={ELEMENTS[p]} />
+      ) : (
+        <Route key={p} path={p} element={ELEMENTS[p]} />
+      ),
+    )}
+    <Route path="*" element={<NotFound />} />
+  </Route>
+);
+
+const App = () => (
+  <Suspense fallback={null}>
+    <Routes>
+      {localeRoutes("en")}
+      {localeRoutes("es")}
+    </Routes>
+  </Suspense>
+);
 
 export default App;

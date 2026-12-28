@@ -1,26 +1,33 @@
 import { useRef, useState } from "react";
+import { useLocation } from "react-router";
 import emailjs from "@emailjs/browser";
 
-import TitleHeader from "../components/TitleHeader";
+import { features } from "../config/features";
+import { useLocale } from "../i18n/useLocale";
+
+const BASE_TOPICS = ["general", "role", "collaboration"];
+const SERVICE_TOPICS = ["services-apps", "services-automation"];
 
 const Contact = () => {
+  const { t } = useLocale();
+  const { search } = useLocation();
+  const c = t.contact;
   const formRef = useRef(null);
-  const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    message: "",
-  });
+  const topics = features.services ? [...BASE_TOPICS, ...SERVICE_TOPICS] : BASE_TOPICS;
+  const requested = new URLSearchParams(search).get("topic");
 
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-    setForm({ ...form, [name]: value });
-  };
+  const [status, setStatus] = useState("idle"); // idle | sending | success | error
+  const [form, setForm] = useState({ name: "", email: "", message: "" });
+  const [topic, setTopic] = useState(
+    topics.includes(requested) ? requested : "",
+  );
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setLoading(true);
+  const onChange = (e) =>
+    setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setStatus("sending");
     try {
       await emailjs.sendForm(
         import.meta.env.VITE_APP_EMAILJS_SERVICE_ID,
@@ -28,103 +35,69 @@ const Contact = () => {
         formRef.current,
         import.meta.env.VITE_APP_EMAILJS_PUBLIC_KEY,
       );
-
       setForm({ name: "", email: "", message: "" });
+      setTopic("");
+      setStatus("success");
     } catch (error) {
-      console.error("EmailJS Error:", error);
-    } finally {
-      setLoading(false);
+      console.error("EmailJS error:", error);
+      setStatus("error");
     }
   };
 
   return (
-    <section id="contact" className="section-padding">
-      <TitleHeader title="Let’s build the useful layer." sub="06 Contact" />
-
-      <div className="contact-grid">
-        <aside className="terminal-window">
-          <div className="terminal-bar">
-            <div className="terminal-dots" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <span>Contact protocol</span>
-            <span className="text-electric">online</span>
+    <section id="contact" className="section rule">
+      <div className="page split">
+        <p className="kicker">{c.kicker}</p>
+        <div className="grid gap-14 xl:grid-cols-[0.9fr_1.1fr]">
+          <div>
+            <h2 className="h-section">{c.title}</h2>
+            <p className="lede mt-6">{c.intro}</p>
+            <ul className="mt-8 grid gap-3 text-sm">
+              {t.social.map((s) => (
+                <li key={s.name}>
+                  <a href={s.link} className="link" {...(s.link.startsWith("http") && { target: "_blank", rel: "me noopener noreferrer" })}>
+                    {s.name === "Email" ? s.link.replace("mailto:", "") : s.name}
+                  </a>
+                </li>
+              ))}
+              <li>
+                <a href={t.cv.href} download className="link">{t.cv.label}</a>
+              </li>
+            </ul>
           </div>
-          <div className="terminal-body">
-            <p>
-              <span className="terminal-prompt">›</span> Available for AI,
-              data, and cloud engineering collaborations.
-            </p>
-            <p>
-              <span className="terminal-prompt">›</span> Best fit: projects
-              where reliability, documentation, and measurable outcomes matter.
-            </p>
-            <div className="rounded-lg border border-line bg-night-100/60 p-5">
-              <p className="mono-label mb-3 text-electric">Response pattern</p>
-              <ul className="space-y-2 text-muted-strong">
-                <li>01. Scope and constraints</li>
-                <li>02. Technical feasibility</li>
-                <li>03. Delivery path</li>
-              </ul>
-            </div>
+
+        <form ref={formRef} onSubmit={onSubmit} className="field grid content-start gap-5">
+          <div>
+            <label htmlFor="name">{c.form.name}</label>
+            <input id="name" name="name" type="text" value={form.name} onChange={onChange} placeholder={c.form.namePh} autoComplete="name" required />
           </div>
-        </aside>
+          <div>
+            <label htmlFor="email">{c.form.email}</label>
+            <input id="email" name="email" type="email" value={form.email} onChange={onChange} placeholder={c.form.emailPh} autoComplete="email" inputMode="email" required />
+          </div>
+          <div>
+            <label htmlFor="topic">{c.form.topic}</label>
+            <select id="topic" name="topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
+              <option value="">—</option>
+              {topics.map((k) => (
+                <option key={k} value={k}>{c.topics[k]}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="message">{c.form.message}</label>
+            <textarea id="message" name="message" value={form.message} onChange={onChange} placeholder={c.form.messagePh} rows="6" required />
+          </div>
 
-        <div className="rounded-xl p-6 glass-panel md:p-8">
-          <form
-            ref={formRef}
-            onSubmit={handleSubmit}
-            className="flex w-full flex-col gap-6"
-          >
-            <div>
-              <label htmlFor="name">Your name</label>
-              <input
-                type="text"
-                id="name"
-                name="name"
-                value={form.name}
-                onChange={handleChange}
-                placeholder="Ada Lovelace"
-                autoComplete="name"
-                required
-              />
-            </div>
+          <button type="submit" className="btn-primary w-full disabled:opacity-60" disabled={status === "sending"}>
+            {status === "sending" ? c.form.sending : c.form.send}
+          </button>
 
-            <div>
-              <label htmlFor="email">Your email</label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                value={form.email}
-                onChange={handleChange}
-                placeholder="ada@example.com"
-                inputMode="email"
-                autoComplete="email"
-                required
-              />
-            </div>
-
-            <div>
-              <label htmlFor="message">Project context</label>
-              <textarea
-                id="message"
-                name="message"
-                value={form.message}
-                onChange={handleChange}
-                placeholder="Tell me what you are building, what is broken, or what needs to scale."
-                rows="6"
-                required
-              />
-            </div>
-
-            <button type="submit" className="button-primary">
-              {loading ? "Sending..." : "Send Message"}
-              <span aria-hidden="true">↗</span>
-            </button>
-          </form>
+          <div role="status" aria-live="polite" className="min-h-6 text-sm">
+            {status === "success" && <p className="font-medium text-ink">{c.form.success}</p>}
+            {status === "error" && <p role="alert" className="font-medium text-ink">{c.form.error}</p>}
+          </div>
+        </form>
         </div>
       </div>
     </section>

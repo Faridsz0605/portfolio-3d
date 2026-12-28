@@ -30,3 +30,6 @@ CLAUDE.md
 *.njsproj
 *.sln
 *.sw?
+
+# Screenshots / reference captures
+screenshots/

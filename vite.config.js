@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -10,15 +10,12 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          "three-vendor": [
-            "three",
-            "@react-three/fiber",
-            "@react-three/drei",
-            "@react-three/postprocessing",
-          ],
-          "gsap-vendor": ["gsap", "@gsap/react"],
+          "react-vendor": ["react", "react-dom", "react-router"],
         },
       },
     },
+  },
+  test: {
+    include: ["test/**/*.test.js"],
   },
 });
