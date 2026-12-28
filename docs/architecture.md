@@ -1,6 +1,6 @@
 # Architecture
 
-Single-page React 19 app (Vite 6, Tailwind 4), static output on S3 + CloudFront. Dark by default, with a light toggle.
+Single-page React 19 app (Vite 6, Tailwind 4), static output on AWS Amplify Hosting. Dark by default, with a light toggle.
 
 ## Source layout
 
@@ -50,9 +50,9 @@ Markdown in `src/content/blog/`. Frontmatter: `title`, `description`, `date`, `t
 ## CI/CD
 
 - `ci.yml` (PRs, and called by `deploy.yml`): install (frozen lockfile), lint, test, build, `cdk synth`. Node version comes from `.nvmrc`.
-- `deploy.yml` (push to `main`, manual): runs `ci.yml` first, then build → OIDC role → `s3 sync` (hashed assets `immutable`; HTML, sitemap, robots, llms `no-cache`; rest 1 day with `--delete`) → CloudFront invalidation `/*`. `concurrency: deploy-prod` queues deploys and never cancels a running one.
+- `deploy.yml` (push to `main`, manual): runs `ci.yml` first, then build → OIDC role → `scripts/deploy-amplify.sh` (zip `dist/`, Amplify deployment without Git, wait for the result). Amplify clears its own cache on each deployment. `concurrency: deploy-prod` queues deploys and never cancels a running one.
 - Infrastructure is not deployed from CI. See `infra/README.md`.
 
 ## Infrastructure
 
-Route 53 → CloudFront (OAC, security headers policy, viewer-request function for `www` redirect + SPA fallback) → private S3 bucket. GitHub Actions assumes a least-privilege role through OIDC, restricted to the `main` branch. The stack has termination protection and a 5 USD monthly budget alert.
+Route 53 → Amplify Hosting app, branch `main`, custom domain with our own ACM certificate. Amplify rules handle the `www` redirect and the SPA fallback; security and cache headers are set on the app. GitHub Actions assumes a role through OIDC that can only create deployments on that branch. The stack has termination protection and a 5 USD monthly budget alert.

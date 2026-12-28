@@ -5,7 +5,7 @@ Bilingual (EN/ES) portfolio at **[sayagos.tech](https://sayagos.tech)**. Data en
 ## Stack
 
 React 19 · Vite 6 · Tailwind CSS 4 · react-router 7 · EmailJS · Vitest · pnpm.
-Hosting: AWS S3 + CloudFront + Route 53, defined with AWS CDK (`infra/`), deployed by GitHub Actions on every push to `main`.
+Hosting: AWS Amplify Hosting + Route 53, defined with AWS CDK (`infra/`), published by GitHub Actions on every push to `main`.
 
 ## Setup
 
@@ -47,7 +47,7 @@ pnpm dev                     # http://localhost:5173
 ## Deploy to AWS
 
 1. One-time, manual: deploy the stack and move the domain. Follow [infra/README.md](infra/README.md) in order.
-2. Push to `main`: `deploy.yml` runs lint, tests, build and `cdk synth`, and only then syncs to S3 and invalidates CloudFront.
+2. Push to `main`: `deploy.yml` runs lint, tests, build and `cdk synth`, and only then uploads `dist/` to Amplify (`scripts/deploy-amplify.sh`).
 
 ## Docs
 
