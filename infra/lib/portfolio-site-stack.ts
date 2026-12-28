@@ -17,8 +17,8 @@ export interface PortfolioSiteStackProps extends cdk.StackProps {
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self' https://api.emailjs.com",
   "object-src 'none'",
@@ -76,8 +76,10 @@ export class PortfolioSiteStack extends cdk.Stack {
       customHeaders: CUSTOM_HEADERS,
       customRules: [
         { source: `https://www.${domainName}`, target: `https://${domainName}`, status: "301" },
-        // SPA fallback: paths without a file extension.
-        { source: "</^[^.]+$/>", target: "/index.html", status: "200" },
+        // Amplify serves /about from about.html on its own. These apply only when
+        // no file matches, and keep the URL with a real 404 status.
+        { source: "/es/<*>", target: "/es/404.html", status: "404-200" },
+        { source: "/<*>", target: "/404.html", status: "404-200" },
       ],
     });
 

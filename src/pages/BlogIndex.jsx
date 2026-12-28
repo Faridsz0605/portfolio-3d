@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 
-import Seo from "../components/Seo";
 import { useLocale } from "../i18n/useLocale";
 import { getBlogPosts } from "../lib/blog";
 
@@ -11,7 +10,6 @@ const BlogIndex = () => {
 
   return (
     <>
-      <Seo title={t.seo.blog.title} description={t.seo.blog.description} path="/blog" />
       <section className="pt-32 pb-24">
         <div className="page">
           <p className="kicker">{b.kicker}</p>

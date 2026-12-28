@@ -1,10 +1,11 @@
 import { useRef } from "react";
+import { Link } from "react-router";
 
 import { useLocale } from "../i18n/useLocale";
 import { useReveal } from "../lib/useReveal";
 
 const Work = () => {
-  const { t } = useLocale();
+  const { t, path } = useLocale();
   const ref = useRef(null);
   useReveal(ref);
   const { work } = t;
@@ -27,6 +28,9 @@ const Work = () => {
                       {String(i + 1).padStart(2, "0")} · {p.org}
                     </p>
                     <h3 className="mt-3 font-display text-3xl uppercase leading-none">{p.title}</h3>
+                    <Link to={path(`/work/${p.id}`)} className="link mt-5 inline-block text-sm">
+                      {work.labels.caseStudy}<span className="sr-only">: {p.title}</span> →
+                    </Link>
                   </header>
 
                   <dl className="grid gap-6 text-sm leading-7">

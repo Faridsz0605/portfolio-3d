@@ -1,6 +1,6 @@
 # Architecture
 
-Single-page React 19 app (Vite 6, Tailwind 4), static output on AWS Amplify Hosting. Dark by default, with a light toggle.
+React 19 app (Vite 6, Tailwind 4), prerendered to static HTML and hydrated in the browser, on AWS Amplify Hosting. Dark by default, with a light toggle.
 
 ## Source layout
 
@@ -8,21 +8,24 @@ Single-page React 19 app (Vite 6, Tailwind 4), static output on AWS Amplify Host
 src/
   content/        site.{en,es}.js, services.{en,es}.js, blog/*.md   ← all copy lives here
   i18n/           paths.js (pure locale/route helpers), content.js, context + useLocale
-  config/         features.js (feature flags)
-  lib/            blog (frontmatter + posts), contactHref, theme helper, useReveal hook
-  components/     NavBar, Footer, LanguageSwitch, ThemeToggle, Social, LocaleLayout, Seo
-  sections/       Hero, Metrics, Work, Experience, Stack, Certifications, Education, Approach, ServicesSection, BlogPreview, Contact
-  pages/          Home, BlogIndex, BlogPost, Services, NotFound
-public/          theme-init.js, cv/*.pdf, images, llms.txt
-test/             Vitest: path helpers, content parity + CV facts, theme helper, blog parsing
+  seo/            meta.js (routes, head tags, JSON-LD), feeds.js (sitemap, RSS, llms*.txt)
+  lib/            posts, post bodies, services lookups, contactHref, theme, useReveal, useHydrated
+  components/     NavBar, Footer, LanguageSwitch, ThemeToggle, Social, LocaleLayout, Markdown
+  sections/       home sections (ServicesSection is also the /services page)
+  pages/          Home, About, Services, CaseStudy, BlogIndex, BlogPost, NotFound
+  main.jsx        browser entry (hydrate) · entry-server.jsx: build-time render
+  routes.js       lazy pages, preloaded before render
+scripts/          vite-posts.js, prerender.js, deploy-amplify.sh
+public/           theme-init.js, robots.txt, cv/*.pdf, images
+test/             Vitest
 infra/            AWS CDK (TypeScript)
 ```
 
 ## Home sections
 
-Hero → Metrics → Work (`#work`) → Experience (`#experience`) → Stack (`#stack`) → Certifications (`#certifications`) → Education (`#education`, not in the nav) → Approach → Services (`#services`, flag) → Blog preview → Contact (`#contact`) → Footer.
+Hero → Services (`#services`) → Metrics → Work (`#work`) → Experience (`#experience`) → Stack (`#stack`) → Certifications → Education → Approach → Blog preview → Contact (`#contact`) → Footer.
 
-Facts (roles, dates, certifications, metrics) come from the CV; the content tests guard the structure, not the wording.
+Facts (roles, dates, certifications, metrics) come from the CV; service stacks may only name technologies in the CV stack (tested).
 
 ## Theme
 
@@ -32,20 +35,28 @@ Facts (roles, dates, certifications, metrics) come from the CV; the content test
 
 ## Routing and i18n
 
-- `react-router` v7 (library mode). `/` is English, `/es/…` Spanish. Routes: `/`, `/blog`, `/blog/:slug`, `/services` (flag) and the same under `/es`. Unknown paths render `NotFound`.
+- `react-router` v7. `/` is English, `/es/…` Spanish. Routes: `/`, `/about`, `/services`, `/blog`, `/blog/:slug`, `/work/:id` and the same under `/es`.
 - `LocaleLayout` provides `{ locale, t, services }` through context; components use `useLocale()` (`t`, `path()`).
 - `site.en.js` and `site.es.js` must have the same shape; `test/content.test.js` checks it. Add copy to both.
 - First visit to `/` with a Spanish browser and no stored choice redirects to `/es`. Clicking the language switch stores `localStorage.locale`, after which no auto-redirect happens.
 - The switch keeps the equivalent page. On a blog post it follows `translationOf` to the translated post, or goes to the other blog index.
-- SEO per route: `Seo` renders `<title>`, description, canonical, `hreflang` (en/es/x-default) and OG/Twitter tags (React 19 hoists them to `<head>`). The static tags in `index.html` (marked `data-static-seo`) exist for non-JS crawlers and are removed on mount.
+
+## Prerender and SEO
+
+- `pnpm build`: client build → server build of `entry-server.jsx` → `scripts/prerender.js`.
+- Each URL becomes `<path>.html`; `<path>/index.html` is an instant-refresh redirect for the trailing slash. `404.html` and `es/404.html` are prerendered too.
+- `src/seo/meta.js` is the only source of title, description, canonical, `hreflang` (only real translations), Open Graph and JSON-LD (`Person`, `Service`, `BlogPosting`, `BreadcrumbList`). The same function updates the head on client navigation.
+- The build fails if a page lacks exactly one `<h1>`, repeats a title, has a broken or one-way `hreflang`, or contains an inline script (the CSP would block it).
+- `main.jsx` hydrates only when the HTML was rendered for the current URL; otherwise it renders from scratch (404 page served on another path).
+- Anything that differs between server and browser (theme, query string) is read through `useSyncExternalStore`.
 
 ## Blog
 
-Markdown in `src/content/blog/`. Frontmatter: `title`, `description`, `date`, `tags`, `published`, `lang` (`en`|`es`, default `en`), `translationOf` (slug of the other language's post). Posts are filtered by locale. Publishing is opt-in: only `published: true` is listed, routed and added to the sitemap.
+Markdown in `src/content/blog/`. Frontmatter: `title`, `description`, `date`, `tags`, `published`, `lang` (`en`|`es`, default `en`), `translationOf`, `services`. Publishing is opt-in: only `published: true` is bundled, routed and listed. `scripts/vite-posts.js` exposes the list without bodies (`virtual:posts`); each body and the Markdown renderer load only on post pages. A leading `# Title` is dropped because the page renders the title.
 
-## Build
+## Performance
 
-`pnpm build` = `scripts/generate-sitemap.js` (writes `public/sitemap.xml` from the posts and the flag) + `vite build`.
+Fonts are self-hosted (`@fontsource-variable`) and preloaded; secondary pages, post bodies and EmailJS load on demand.
 
 ## CI/CD
 
@@ -55,4 +66,4 @@ Markdown in `src/content/blog/`. Frontmatter: `title`, `description`, `date`, `t
 
 ## Infrastructure
 
-Route 53 → Amplify Hosting app, branch `main`, custom domain with our own ACM certificate. Amplify rules handle the `www` redirect and the SPA fallback; security and cache headers are set on the app. GitHub Actions assumes a role through OIDC that can only create deployments on that branch. The stack has termination protection and a 5 USD monthly budget alert.
+Route 53 → Amplify Hosting app, branch `main`, custom domain with our own ACM certificate. Amplify serves `/about` from `about.html`; its rules handle the `www` redirect and the two 404 pages; security and cache headers are set on the app. GitHub Actions assumes a role through OIDC that can only create deployments on that branch. The stack has termination protection and a 5 USD monthly budget alert.

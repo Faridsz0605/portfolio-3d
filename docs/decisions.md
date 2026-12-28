@@ -38,16 +38,25 @@ Farid chose AWS Amplify Hosting instead of S3 + CloudFront. The rest of the foun
 
 Open for later PRs:
 
-- PR 2: per-route HTML, trailing-slash redirects and the 404 status are Amplify rewrite rules, not a CloudFront Function.
 - PR 3: an Amplify rewrite can proxy `/api/*` to API Gateway but cannot add a secret header, so direct access to the API needs a different protection.
+
+## Services and SEO (PR 2)
+
+| Decision | Why |
+| --- | --- |
+| Keep Vite and React Router, prerender HTML per route and language | Crawlers and AI agents read pages without running JavaScript |
+| Files are `about.html`, not `about/index.html` | Amplify serves `/about` from it with no per-page rule, so new posts need no infrastructure change |
+| Trailing slash is an instant meta refresh, not a 301 rule | A 301 rule loops with Amplify's own slash redirect on unknown paths |
+| Visible role becomes "AI & Data Engineer"; past job titles stay | Positioning without rewriting history |
+| Service stacks only name technologies from the CV | Nothing claimed that cannot be backed |
+| Case studies use only published facts; missing detail is left out | Nothing invented |
+| Services are always visible; the feature flag is gone | The offer is now part of the site |
+| EmailJS stays for the contact form | It works today |
 
 ## Planned (details land with each PR)
 
 | Decision | Why |
 | --- | --- |
-| Keep Vite and React Router, prerender HTML per route and language | Crawlers and AI agents read pages without running JavaScript |
-| Visible role becomes "AI & Data Engineer"; past job titles stay | Positioning without rewriting history |
-| EmailJS stays for the contact form | It works today |
 | Agent knowledge lives outside git, and holds only facts that may be said in public | Guardrails lower risk but cannot guarantee zero leaks |
 | Free LLM providers whose terms allow a public chat, with a visible data notice | No paid LLM; training on messages is accepted only if visitors are told |
 | Weekly blog workflow runs in the private vault repo | The public site repo never gets access to the vault |

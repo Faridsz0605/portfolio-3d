@@ -1,26 +1,23 @@
 import { useRef, useState } from "react";
 import { useLocation } from "react-router";
-import emailjs from "@emailjs/browser";
 
-import { features } from "../config/features";
 import { useLocale } from "../i18n/useLocale";
+import { useHydrated } from "../lib/useHydrated";
 
-const BASE_TOPICS = ["general", "role", "collaboration"];
-const SERVICE_TOPICS = ["services-apps", "services-automation"];
+const TOPICS = ["general", "role", "collaboration", "services-ai", "services-data"];
 
 const Contact = () => {
   const { t } = useLocale();
   const { search } = useLocation();
   const c = t.contact;
   const formRef = useRef(null);
-  const topics = features.services ? [...BASE_TOPICS, ...SERVICE_TOPICS] : BASE_TOPICS;
-  const requested = new URLSearchParams(search).get("topic");
+  const hydrated = useHydrated();
+  const requested = hydrated ? new URLSearchParams(search).get("topic") : null;
 
   const [status, setStatus] = useState("idle"); // idle | sending | success | error
   const [form, setForm] = useState({ name: "", email: "", message: "" });
-  const [topic, setTopic] = useState(
-    topics.includes(requested) ? requested : "",
-  );
+  const [picked, setTopic] = useState(null); // null: follow the ?topic= of the link
+  const topic = picked ?? (TOPICS.includes(requested) ? requested : "");
 
   const onChange = (e) =>
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -29,6 +26,8 @@ const Contact = () => {
     e.preventDefault();
     setStatus("sending");
     try {
+      // Loaded on first use so it stays out of the initial bundle.
+      const { default: emailjs } = await import("@emailjs/browser");
       await emailjs.sendForm(
         import.meta.env.VITE_APP_EMAILJS_SERVICE_ID,
         import.meta.env.VITE_APP_EMAILJS_TEMPLATE_ID,
@@ -36,7 +35,7 @@ const Contact = () => {
         import.meta.env.VITE_APP_EMAILJS_PUBLIC_KEY,
       );
       setForm({ name: "", email: "", message: "" });
-      setTopic("");
+      setTopic(null);
       setStatus("success");
     } catch (error) {
       console.error("EmailJS error:", error);
@@ -79,7 +78,7 @@ const Contact = () => {
             <label htmlFor="topic">{c.form.topic}</label>
             <select id="topic" name="topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
               <option value="">—</option>
-              {topics.map((k) => (
+              {TOPICS.map((k) => (
                 <option key={k} value={k}>{c.topics[k]}</option>
               ))}
             </select>

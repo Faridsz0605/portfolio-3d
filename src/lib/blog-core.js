@@ -44,9 +44,11 @@ export const buildPosts = (files) =>
         date: data.date || "",
         displayDate: formatDate(data.date, lang),
         tags: normalizeTags(data.tags),
+        services: normalizeTags(data.services), // service ids the post relates to
         published: data.published === true, // opt-in: drafts stay private by default
         readingTime: data.readingTime || readingTime(content, lang),
-        content,
+        // The page renders the title as its <h1>, so drop a leading one from the body.
+        content: content.replace(/^#\s.*(\r?\n)+/, ""),
       };
     })
     .filter((post) => post.published)

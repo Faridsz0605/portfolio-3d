@@ -1,18 +1,21 @@
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import { useLocale } from "../i18n/useLocale";
-import { applyTheme, readTheme } from "../lib/theme";
+import { applyTheme } from "../lib/theme";
+
+// The theme lives on <html data-theme>, set by theme-init.js before React runs.
+const subscribe = (onChange) => {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+};
+const current = () => document.documentElement.dataset.theme ?? "dark";
 
 const ThemeToggle = () => {
   const { t } = useLocale();
-  const [theme, setTheme] = useState(readTheme);
-  const light = theme === "light";
+  const light = useSyncExternalStore(subscribe, current, () => "dark") === "light";
 
-  const toggle = () => {
-    const next = light ? "dark" : "light";
-    applyTheme(next);
-    setTheme(next);
-  };
+  const toggle = () => applyTheme(light ? "dark" : "light");
 
   return (
     <button

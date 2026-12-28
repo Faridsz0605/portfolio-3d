@@ -54,6 +54,11 @@ describe("blog", () => {
     expect(findTranslation(posts, b, "en").slug).toBe("a");
     expect(findTranslation(posts, posts.find((p) => p.slug === "nolang"), "es")).toBeUndefined();
   });
+  it("drops a leading # title from the body and keeps the rest", () => {
+    const [post] = buildPosts({ "/c/t.md": md('published: true\nservices: ["etl-elt"]', "# Title\n\nText\n\n# Later") });
+    expect(post.content).toBe("Text\n\n# Later");
+    expect(post.services).toEqual(["etl-elt"]);
+  });
   it("formats dates and reading time by locale", () => {
     const b = posts.find((p) => p.slug === "b");
     const a = posts.find((p) => p.slug === "a");

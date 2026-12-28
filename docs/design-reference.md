@@ -27,7 +27,7 @@ Inspiration: <https://lauren-waller.com/> (a Framer site, captured 2026-12 with 
 ## Our own direction
 
 - **Two themes from the same hues.** Dark is the default (`--paper #1a1818`, `--ink #ece7e1`); light is the reference palette (`--paper #ece7e1`, `--ink #1a1818`). One restrained accent, `--signal` (sand `#d8b98c` dark, brown `#6b4a1f` light), kept for rare highlights. Tokens are CSS variables in `src/index.css`, mapped to Tailwind names (`bg-paper`, `text-ink`, `text-muted`, `border-line`).
-- **Type** (Google Fonts only, so the CSP is unchanged): Bodoni Moda (display, the closest free match to the reference's high-contrast serif; weight 500 below 40px so hairlines survive) and Montserrat (text, same as the reference).
+- **Type** (self-hosted via `@fontsource-variable`): Bodoni Moda (display, the closest free match to the reference's high-contrast serif; weight 500 below 40px so hairlines survive) and Montserrat (text, same as the reference).
 - **Hero decision:** the old SVG `DataFlowVisual` is removed. It did not fit a type-led layout, so the hero is the name set in display type plus a short profile. No WebGL, no canvas.
 - **Motion:** one reveal (`useReveal`: IntersectionObserver + CSS opacity/translate, 600ms ease-out) and link/button hover. GSAP and its manual chunk are gone. Reduced motion shows everything immediately.
 - **Accessibility checklist:** AA contrast in both themes (muted on paper: dark ≈ 8:1, light ≈ 6:1), visible 2px focus ring in both, skip link, semantic lists/`dl`, real text for headings, reduced-motion respected, theme toggle with `aria-pressed`, language switch with `lang`/`hreflang`, image `width`/`height` set.

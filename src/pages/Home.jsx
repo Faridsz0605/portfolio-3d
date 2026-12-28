@@ -1,6 +1,3 @@
-import Seo from "../components/Seo";
-import { features } from "../config/features";
-import { useLocale } from "../i18n/useLocale";
 import Approach from "../sections/Approach";
 import BlogPreview from "../sections/BlogPreview";
 import Certifications from "../sections/Certifications";
@@ -13,25 +10,20 @@ import ServicesSection from "../sections/ServicesSection";
 import Stack from "../sections/Stack";
 import Work from "../sections/Work";
 
-const Home = () => {
-  const { t } = useLocale();
-
-  return (
-    <>
-      <Seo title={t.seo.home.title} description={t.seo.home.description} path="/" />
-      <Hero />
-      <Metrics />
-      <Work />
-      <Experience />
-      <Stack />
-      <Certifications />
-      <Education />
-      <Approach />
-      {features.services && <ServicesSection compact />}
-      <BlogPreview />
-      <Contact />
-    </>
-  );
-};
+const Home = () => (
+  <>
+    <Hero />
+    <ServicesSection compact />
+    <Metrics />
+    <Work />
+    <Experience />
+    <Stack />
+    <Certifications />
+    <Education />
+    <Approach />
+    <BlogPreview />
+    <Contact />
+  </>
+);
 
 export default Home;

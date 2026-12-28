@@ -33,14 +33,6 @@ export const localePath = (path = "/", locale = DEFAULT_LOCALE) => {
 export const switchLocalePath = (pathname, to) =>
   localePath(stripLocale(pathname), to);
 
-/** Route patterns (relative to the locale root) for a given feature set. */
-export const getRoutePaths = ({ services = false } = {}) => [
-  "",
-  "blog",
-  "blog/:slug",
-  ...(services ? ["services"] : []),
-];
-
 /** Should "/" redirect to "/es"? Only on first visit with no saved choice. */
 export const shouldRedirectToSpanish = ({ pathname, saved, languages }) =>
   normalize(pathname) === "/" &&

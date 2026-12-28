@@ -5,6 +5,8 @@ import siteEn from "../src/content/site.en.js";
 import siteEs from "../src/content/site.es.js";
 import servicesEn from "../src/content/services.en.js";
 import servicesEs from "../src/content/services.es.js";
+import { getAllPosts } from "../src/lib/blog.js";
+import { flatServices } from "../src/lib/services.js";
 
 // Same shape: identical key paths, identical array lengths.
 const shape = (v, path = "") => {
@@ -24,13 +26,27 @@ describe("content parity", () => {
   it("services.en and services.es share keys", () => {
     expect(shape(servicesEs).sort()).toEqual(shape(servicesEn).sort());
   });
-  it("service ids, topics and engagements match across locales", () => {
-    const flat = (s) => s.lines.flatMap((l) => l.services.map((x) => [x.id, x.topic, x.engagement, x.status]));
+  it("service ids, topics, engagements and cases match across locales", () => {
+    const flat = (s) => flatServices(s).map((x) => [x.id, x.topic, x.engagement, x.cases]);
     expect(flat(servicesEs)).toEqual(flat(servicesEn));
+  });
+  it("only lists service technologies that are in the CV stack", () => {
+    for (const [site, services] of [[siteEn, servicesEn], [siteEs, servicesEs]]) {
+      const known = site.stack.layers.flatMap((l) => l.items);
+      for (const s of flatServices(services)) {
+        expect(known, s.id).toEqual(expect.arrayContaining(s.stack));
+      }
+    }
+  });
+  it("links services and posts only to things that exist", () => {
+    const projects = siteEn.work.projects.map((p) => p.id);
+    const ids = flatServices(servicesEn).map((s) => s.id);
+    for (const s of flatServices(servicesEn)) expect(projects).toEqual(expect.arrayContaining(s.cases));
+    for (const post of getAllPosts()) expect(ids, post.slug).toEqual(expect.arrayContaining(post.services));
   });
   it("every service topic exists in contact topics", () => {
     for (const site of [siteEn, siteEs]) {
-      for (const s of servicesEn.lines.flatMap((l) => l.services)) {
+      for (const s of flatServices(servicesEn)) {
         expect(site.contact.topics).toHaveProperty(s.topic);
       }
     }

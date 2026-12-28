@@ -3,8 +3,8 @@
 /* Type and layout rhythm follow lauren-waller.com (see docs/design-reference.md).
    Colors come from CSS variables so one theme switch re-skins everything. */
 @theme inline {
-  --font-sans: "Montserrat", "Helvetica Neue", Arial, sans-serif;
-  --font-display: "Bodoni Moda", "Didot", Georgia, serif;
+  --font-sans: "Montserrat Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Bodoni Moda Variable", "Didot", Georgia, serif;
   --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 
   --color-paper: var(--paper);
@@ -177,7 +177,7 @@ dd.font-display {
 
 /* Scroll reveal: hidden only when motion is allowed and JS has marked the element. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-reveal]:not([data-in]) {
+  .js [data-reveal]:not([data-in]) {
     opacity: 0;
     transform: translateY(14px);
   }

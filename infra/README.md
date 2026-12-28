@@ -7,8 +7,8 @@ Hosting for `sayagos.tech`: AWS Amplify Hosting + Route 53 + ACM, plus an IAM ro
 | Route 53 hosted zone | `sayagos.tech` |
 | ACM certificate | apex + `www`, DNS-validated, attached to the Amplify domain |
 | Amplify app + branch `main` | no Git connection; receives the built site from GitHub Actions |
-| Amplify rules | `www` → apex (301); paths without extension → `/index.html` |
-| Amplify headers | HSTS (1 day until the cutover is verified), nosniff, `X-Frame-Options`, Referrer-Policy, Permissions-Policy, CSP (allows EmailJS + Google Fonts); `/assets/*` immutable |
+| Amplify rules | `www` → apex (301); unknown paths → `404.html` / `es/404.html` with status 404 |
+| Amplify headers | HSTS (1 day until the cutover is verified), nosniff, `X-Frame-Options`, Referrer-Policy, Permissions-Policy, CSP (allows EmailJS); `/assets/*` immutable |
 | IAM role | only `repo:Faridsz0605/portfolio-3d:ref:refs/heads/main`; may only create and start deployments on that branch |
 | AWS Budgets | email alert when actual or forecast monthly cost (whole account) passes 5 USD |
 | Protection | stack termination protection |
@@ -71,7 +71,6 @@ aws route53 test-dns-answer --hosted-zone-id "$ZONE" --record-name sayagos.tech 
 | Secret | `AWS_ROLE_ARN` | `DeployRoleArn` |
 | Variable | `AMPLIFY_APP_ID` | `AmplifyAppId` |
 | Secret | `VITE_APP_EMAILJS_SERVICE_ID`, `VITE_APP_EMAILJS_TEMPLATE_ID`, `VITE_APP_EMAILJS_PUBLIC_KEY` | from EmailJS |
-| Variable | `VITE_FEATURE_SERVICES` | optional, `false` by default (see `docs/services.md`) |
 
 Merge to `main` and watch the Deploy workflow. To publish from your machine instead: `pnpm build && AMPLIFY_APP_ID=<id> bash scripts/deploy-amplify.sh`.
 
