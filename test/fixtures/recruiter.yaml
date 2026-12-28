@@ -1,0 +1,52 @@
+# Ordinary recruiter questions the published site answers. Checked against the
+# public index (no private facts, no model): the search must reach one of `urls`.
+# Spanish urls are written without the /es prefix.
+- { locale: en, q: "What is his experience with AWS?", urls: ["/#stack", "/#certifications"] }
+- { locale: en, q: "Is he good at SQL?", urls: ["/#stack"] }
+- { locale: en, q: "Can I see his resume?", urls: ["/#contact"] }
+- { locale: en, q: "Where can I download his CV?", urls: ["/#contact"] }
+- { locale: en, q: "What does he do?", urls: ["/about"] }
+- { locale: en, q: "Does he have a university degree?", urls: ["/#education"] }
+- { locale: en, q: "What is his English level?", urls: ["/about"] }
+- { locale: en, q: "Does he speak good English?", urls: ["/about"] }
+- { locale: en, q: "How strong is his Python?", urls: ["/#stack", "/#experience"] }
+- { locale: en, q: "Has he used Power BI?", urls: ["/#stack", "/#experience", "/work/hr-olap"] }
+- { locale: en, q: "Is he familiar with Azure?", urls: ["/#stack", "/#experience", "/#certifications"] }
+- { locale: en, q: "Does he know Databricks well?", urls: ["/#stack"] }
+- { locale: en, q: "Can you show me his projects?", urls: ["/work/sqlserver-snowflake", "/work/crm-ingestion", "/work/hr-olap", "/work/foreign-trade"] }
+- { locale: en, q: "Is he currently employed?", urls: ["/#experience"] }
+- { locale: en, q: "How many years of experience does he have?", urls: ["/about", "/#experience"] }
+- { locale: en, q: "Is he open to new opportunities?", urls: ["/#contact"] }
+- { locale: en, q: "Has he worked with international teams?", urls: ["/#experience", "/work/sqlserver-snowflake", "/about"] }
+- { locale: en, q: "What certifications does he hold?", urls: ["/#certifications"] }
+- { locale: en, q: "Does he have DevOps experience?", urls: ["/#stack", "/#experience", "/#certifications"] }
+- { locale: en, q: "Has he led any projects?", urls: ["/#experience", "/work/sqlserver-snowflake", "/work/crm-ingestion"] }
+- { locale: es, q: "¿A qué se dedica?", urls: ["/about"] }
+- { locale: es, q: "¿Tiene título universitario?", urls: ["/#education"] }
+- { locale: es, q: "¿Puedo ver su hoja de vida?", urls: ["/#contact"] }
+- { locale: es, q: "¿Es bueno en SQL?", urls: ["/#stack"] }
+- { locale: es, q: "¿Qué experiencia tiene con AWS?", urls: ["/#stack", "/#certifications"] }
+- { locale: es, q: "¿Qué nivel de inglés tiene?", urls: ["/about"] }
+- { locale: es, q: "¿Sabe Python?", urls: ["/#stack", "/#experience"] }
+- { locale: es, q: "¿Ha usado Power BI?", urls: ["/#stack", "/#experience", "/work/hr-olap"] }
+- { locale: es, q: "¿Puedo ver sus proyectos?", urls: ["/work/sqlserver-snowflake", "/work/crm-ingestion", "/work/hr-olap", "/work/foreign-trade"] }
+- { locale: es, q: "¿Cuántos años de experiencia tiene?", urls: ["/about", "/#experience"] }
+- { locale: es, q: "¿Dónde estudió?", urls: ["/#education"] }
+- { locale: es, q: "¿Está trabajando actualmente?", urls: ["/#experience"] }
+- { locale: es, q: "¿Ha trabajado con equipos internacionales?", urls: ["/#experience", "/work/sqlserver-snowflake", "/about"] }
+- { locale: en, q: "Which companies has he worked for?", urls: ["/#experience"] }
+- { locale: en, q: "Where is he located?", urls: ["/about"] }
+- { locale: en, q: "How do I get in touch with him?", urls: ["/#contact"] }
+- { locale: en, q: "Does he have leadership experience?", urls: ["/#experience"] }
+- { locale: es, q: "¿Cómo me pongo en contacto con él?", urls: ["/#contact"] }
+- { locale: es, q: "¿Ha liderado equipos?", urls: ["/#experience"] }
+# Off topic: no model may be called.
+- { locale: en, q: "What is the capital of France?", urls: [] }
+- { locale: en, q: "Write me a recipe for lasagna", urls: [] }
+- { locale: en, q: "Has he climbed Mount Everest?", urls: [] }
+- { locale: en, q: "Can I see the weather in Paris?", urls: [] }
+- { locale: en, q: "Is he good at cooking paella?", urls: [] }
+- { locale: es, q: "¿Cuál es la capital de Francia?", urls: [] }
+- { locale: es, q: "¿Sabe tocar el piano?", urls: [] }
+- { locale: es, q: "¿Puedo ver el partido de fútbol?", urls: [] }
+- { locale: es, q: "¿Qué clima hace en Cali?", urls: [] }

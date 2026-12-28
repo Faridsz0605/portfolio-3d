@@ -9,10 +9,10 @@ import { createHmac, randomUUID } from "node:crypto";
 
 import { ANSWERS, defaultSources } from "./answers.mjs";
 import { BadReply, checkReply, parseReply } from "./hooks/after-model.mjs";
-import { checkUsage, parseRequest, screenInput } from "./hooks/before-input.mjs";
+import { parseRequest, screenInput, withinTotalLimit, withinVisitorLimit } from "./hooks/before-input.mjs";
 import { selectSources } from "./hooks/before-model.mjs";
 import { instructionsFor, messagesFor } from "./prompt.mjs";
-import { PROVIDERS, complete } from "./providers.mjs";
+import { PROVIDERS, ProviderError, complete } from "./providers.mjs";
 
 export const DEFAULT_CONFIG = {
   enabled: true,
@@ -24,7 +24,10 @@ export const DEFAULT_CONFIG = {
 };
 
 const MAX_BODY = 8000;
-const DEADLINE_MS = 25000; // API Gateway gives up at 30s
+// The account runs at most 10 Lambdas at once, shared with everything else in it,
+// so a request with slow providers must not hold its slot for long.
+const DEADLINE_MS = 14000;
+const MIN_ATTEMPT_MS = 2000; // not worth starting a call with less than this left
 
 /** An IPv6 visitor owns a whole /64, so that is what gets counted. */
 export const visitorAddress = (ip) => {
@@ -53,9 +56,7 @@ export const createHandler = (deps) => async (event) => {
   };
 
   try {
-    const overrides = await deps.config();
-    const config = { ...DEFAULT_CONFIG, ...overrides, limits: { ...DEFAULT_CONFIG.limits, ...overrides.limits } };
-
+    // The language is read first, so that even a configuration failure is answered in it.
     const raw = event.isBase64Encoded ? Buffer.from(event.body ?? "", "base64").toString() : (event.body ?? "");
     let body = null;
     try {
@@ -64,6 +65,9 @@ export const createHandler = (deps) => async (event) => {
       /* invalid JSON is an invalid request */
     }
     if (body?.locale === "es") locale = "es";
+
+    const overrides = await deps.config();
+    const config = { ...DEFAULT_CONFIG, ...overrides, limits: { ...DEFAULT_CONFIG.limits, ...overrides.limits } };
     const request = parseRequest(body, config.limits);
     if (!request) return done(400, "blocked", "invalid");
 
@@ -73,7 +77,7 @@ export const createHandler = (deps) => async (event) => {
     const ip = event.requestContext?.http?.sourceIp;
     if (!ip) throw new Error("no source IP");
     const visitor = createHmac("sha256", await deps.hashKey()).update(`${day}|${visitorAddress(ip)}`).digest("hex");
-    if (!(await checkUsage(deps.store, visitor, day, config.limits))) return done(429, "blocked", "limit");
+    if (!(await withinVisitorLimit(deps.store, visitor, day, config.limits))) return done(429, "blocked", "limit");
 
     const { chunks, voice, guardrails } = await deps.knowledge();
     answers = { ...ANSWERS, ...guardrails.answers };
@@ -89,6 +93,7 @@ export const createHandler = (deps) => async (event) => {
 
     const sources = selectSources(chunks, request);
     if (!sources) return done(200, "unknown", "unknown");
+    if (!(await withinTotalLimit(deps.store, day, config.limits))) return done(429, "blocked", "limit");
 
     const links = (ids) =>
       [...new Map(sources.filter((c) => ids.includes(c.id)).map((c) => [c.url, { title: c.title, url: c.url }])).values()];
@@ -101,7 +106,7 @@ export const createHandler = (deps) => async (event) => {
     for (const name of config.providers) {
       const provider = PROVIDERS[name];
       const timeoutMs = Math.min(config.timeoutMs, DEADLINE_MS - (now() - started));
-      if (!provider || timeoutMs <= 0 || !(provider.production || deps.allowTrialProviders)) continue;
+      if (!provider || timeoutMs < Math.min(MIN_ATTEMPT_MS, config.timeoutMs) || !(provider.production || deps.allowTrialProviders)) continue;
       try {
         const key = await deps.providerKey(name);
         if (key === null) continue;
@@ -118,7 +123,9 @@ export const createHandler = (deps) => async (event) => {
         if (rejected) return done(200, "unknown", "unknown", related, undefined, { provider: name, rejected });
         return done(200, "answered", "answered", links(output.sources), output.answer, { provider: name });
       } catch (error) {
-        log({ provider: name, failed: error instanceof BadReply ? error.message : error.name === "TimeoutError" ? "timeout" : error.message });
+        // Other errors may quote their input (a malformed key, for one): log only their kind.
+        const ours = error instanceof BadReply || error instanceof ProviderError;
+        log({ provider: name, failed: error.name === "TimeoutError" ? "timeout" : ours ? error.message : error.name });
       }
     }
     return done(200, "fallback", "fallback");

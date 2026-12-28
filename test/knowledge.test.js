@@ -4,12 +4,21 @@ import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 
 import { selectSources } from "../agent/hooks/before-model.mjs";
+import { PROVIDERS } from "../agent/providers.mjs";
 import { evaluate, summary } from "../scripts/evals.js";
 import { loadKnowledge, scanSecrets } from "../scripts/kb.js";
 import { localHandler, privateKnowledge } from "../scripts/local-agent.js";
 import { buildAgentIndex } from "../src/seo/agent-index.js";
 
 const fixtures = new URL("./fixtures/knowledge", import.meta.url).pathname;
+
+describe("providers", () => {
+  it("documents the default model of each provider the agent uses", () => {
+    const row = readFileSync(new URL("../docs/llm-providers.md", import.meta.url), "utf8").match(/^\| Default model \|(.*)\|$/m)[1];
+    const documented = [...row.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    expect(["kilo", "groq", "cloudflare"].map((name) => PROVIDERS[name].model)).toEqual(documented);
+  });
+});
 
 describe("knowledge", () => {
   it("is not tracked by git", () => {
@@ -58,6 +67,15 @@ describe("public index", () => {
       for (const c of own) expect(c.url, c.id).toMatch(locale === "es" ? /^\/es(\/|#|$)/ : /^\/(?!es(\/|#|$))/);
     }
   });
+  const recruiter = parse(readFileSync(new URL("./fixtures/recruiter.yaml", import.meta.url), "utf8"));
+  it.each(recruiter)("retrieves for a recruiter asking: $q", async ({ q, locale, urls }) => {
+    const found = selectSources(await load(), { message: q, history: [], locale });
+    if (!urls.length) return expect(found).toBeNull();
+    const prefix = locale === "es" ? "/es" : "";
+    const wanted = urls.map((url) => (url.startsWith("/#") ? `${prefix || "/"}${url.slice(1)}` : `${prefix}${url}`));
+    expect((found ?? []).map((c) => c.url).filter((url) => wanted.some((w) => url === w || url.startsWith(`${w}#`)))).not.toEqual([]);
+  });
+
   it("answers each suggested question with the page it links to without JavaScript", async () => {
     const chunks = await load();
     for (const locale of ["en", "es"]) {

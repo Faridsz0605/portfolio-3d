@@ -9,18 +9,18 @@ import { getBlogPosts } from "../lib/blog.js";
 import { flatServices } from "../lib/services.js";
 
 const KEYWORDS = {
-  profile: "who about profile bio location based quien perfil ubicacion vive ciudad resumen",
+  profile: "who about profile bio location located based quien perfil ubicacion vive ciudad resumen",
   metrics: "years experience records data countries hours anos experiencia registros datos paises horas",
-  experience: "experience work worked working job role company employer experiencia trabajo trabaja trabajado empleo empresa cargo rol",
+  experience: "experience work worked working job role company employer employed experiencia trabajo trabaja trabajando trabajado empleo empleado empresa cargo rol led lead leadership liderado liderazgo",
   current: "current currently now today actual actualmente hoy",
   project: "project projects case built build proyecto proyectos caso construido construyo pipeline",
   services: "service services offer hire help need team automate automation servicio servicios ofrece ofreces contratar ayuda ayudar ayudarme automatizar automatizacion necesito equipo",
   stack: "stack tools tool technology technologies skills herramientas tecnologias habilidades maneja domina",
   certifications: "certification certifications certified certificate certificaciones certificacion certificado",
-  education: "education study studied degree university estudios estudio educacion carrera universidad titulo",
+  education: "education study studied degree university estudios estudio estudiado educacion carrera universidad universitario titulo",
   languages: "language languages speak speaks english spanish german idioma idiomas habla ingles espanol aleman",
   approach: "approach process way method quality documentation como forma proceso metodo calidad documentacion",
-  contact: "contact reach email write message linkedin github cv resume hire contacto contactar contacto correo escribir escribirle contratar hoja vida",
+  contact: "contact reach touch email write message linkedin github cv resume hire open opportunity opportunities download contacto contactar correo escribir escribirle contratar hoja vida abierto oportunidades descargar",
   posts: "blog note notes post article wrote writing nota notas articulo escribio",
 };
 

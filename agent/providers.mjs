@@ -3,7 +3,7 @@
 export const PROVIDERS = {
   kilo: {
     url: "https://ai-gateway.kilo.ai/api/v1/chat/completions",
-    model: "prime-intellect/intellect-4:free",
+    model: "particle-ai/particle-1:free",
     production: true,
   },
   groq: {
@@ -27,6 +27,9 @@ export const PROVIDERS = {
 
 export const MAX_TOKENS = 1500; // reasoning models spend part of this before answering
 
+/** A failure described by this file, so its message is safe to log. */
+export class ProviderError extends Error {}
+
 /** -> the reply text. Throws on any HTTP error, timeout or unexpected body. */
 export const complete = async ({ url, model, extra, key }, messages, { timeoutMs, fetch: send = fetch }) => {
   const response = await send(url, {
@@ -35,8 +38,8 @@ export const complete = async ({ url, model, extra, key }, messages, { timeoutMs
     body: JSON.stringify({ model, messages, temperature: 0.2, max_tokens: MAX_TOKENS, ...extra }),
     signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) throw new ProviderError(`HTTP ${response.status}`);
   const text = (await response.json())?.choices?.[0]?.message?.content;
-  if (typeof text !== "string") throw new Error("no content");
+  if (typeof text !== "string") throw new ProviderError("no content");
   return text;
 };

@@ -48,7 +48,7 @@ export class PortfolioAgent extends Construct {
       runtime: lambda.Runtime.NODEJS_24_X,
       architecture: lambda.Architecture.ARM_64,
       memorySize: 256,
-      timeout: cdk.Duration.seconds(29),
+      timeout: cdk.Duration.seconds(20),
       logGroup: new logs.LogGroup(this, "ChatLogs", {
         retention: logs.RetentionDays.TWO_WEEKS,
         removalPolicy: cdk.RemovalPolicy.DESTROY,

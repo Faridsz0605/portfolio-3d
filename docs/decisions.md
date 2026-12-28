@@ -67,6 +67,10 @@ Farid chose AWS Amplify Hosting instead of S3 + CloudFront. The rest of the foun
 | Lambda is plain ES modules with no dependencies | Nothing to bundle; the runtime ships the AWS SDK |
 | Keyword search in memory | A few dozen short chunks |
 | A rejected reply gets a fixed answer; only HTTP errors, timeouts and bad JSON try the next provider | Retrying until something passes the checks would defeat them |
+| The daily total counts only questions that reach a model | Refused messages from a few addresses could close the chat for everyone |
+| 14 s per request, 8 s per attempt | The account has 10 concurrent Lambdas and none can be reserved until the quota is raised |
+| Text in other alphabets never reaches a model and is never shown | The checks read Latin letters only; the chat speaks English and Spanish |
+| The budget alert excludes credits | With credits included the cost reads 0 until they are gone, and an empty Free plan closes the account |
 | Providers: Kilo, Groq, Cloudflare. Not OpenCode Zen (free models only work inside OpenCode) nor NVIDIA (trial only) | Published terms, see [llm-providers.md](llm-providers.md) |
 | Chat, agent case study and AI service exist only when the build has the API URL | Merging before the backend is deployed changes nothing false or broken on the site |
 | Knowledge needs `approved: true` before upload | Farid approves what the agent may say |

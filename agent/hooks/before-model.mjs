@@ -1,6 +1,6 @@
 // Second hook: without enough sources there is nothing to say, so no model is called.
 import { search } from "../search.mjs";
-import { normalize, terms } from "../text.mjs";
+import { foreign, normalize, terms } from "../text.mjs";
 
 export const MIN_COVERAGE = 0.6;
 
@@ -10,6 +10,8 @@ const ABOUT_HIM = /\b(who is|who are you|about (him|farid)|what (does|do) (he|fa
 /** -> the chunks to answer from, or null. Any error also returns null. */
 export const selectSources = (chunks, { message, history, locale }) => {
   try {
+    // However many words match, text in another alphabet never reaches a model.
+    if (foreign(message.normalize("NFKC"))) return null;
     const earlier = terms(history.join(" "));
     // "Tell me more" has no words of its own: search with the previous question.
     const own = terms(message).length > 0;

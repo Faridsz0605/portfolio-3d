@@ -36,6 +36,7 @@ const Ask = () => {
   const [value, setValue] = useState("");
   const [, setReady] = useState(Boolean(loaded));
   const input = useRef(null);
+  const startOver = useRef(null);
   const interactive = chatEnabled && hydrated;
   const pending = turns.some((turn) => turn.pending);
   const full = turns.length >= MAX_TURNS && !pending;
@@ -53,7 +54,12 @@ const Ask = () => {
     const history = turns.filter((x) => x.status === "answered" || x.status === "unknown").slice(-HISTORY).map((x) => x.q);
     const index = getTurns(locale).length;
     const unavailable = { answer: c.unavailable, sources: defaultSources(t, locale), status: "fallback" };
-    const settle = (result) => setTurns(locale, (all) => all.map((x, i) => (i === index ? { q, ...result } : x)));
+    const settle = (result) => {
+      const typing = input.current?.form.contains(document.activeElement);
+      setTurns(locale, (all) => all.map((x, i) => (i === index ? { q, ...result } : x)));
+      // The last answer removes the composer: hand its focus on instead of losing it.
+      if (typing && index + 1 >= MAX_TURNS) requestAnimationFrame(() => startOver.current?.focus());
+    };
 
     setValue("");
     setTurns(locale, (all) => [...all, { q, pending: true }]);
@@ -97,8 +103,10 @@ const Ask = () => {
 
           {full ? (
             <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-line pt-6">
-              <p className="text-sm">{c.done}</p>
-              <button type="button" className="btn-ghost" onClick={restart}>{c.restart}</button>
+              <p id="ask-done" className="text-sm">{c.done}</p>
+              <button ref={startOver} type="button" aria-describedby="ask-done" className="btn-ghost" onClick={restart}>
+                {c.restart}
+              </button>
             </div>
           ) : (
             <form

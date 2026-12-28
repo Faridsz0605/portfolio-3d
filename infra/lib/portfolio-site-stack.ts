@@ -108,11 +108,13 @@ export class PortfolioSiteStack extends cdk.Stack {
     });
 
     // Email alert when the account's monthly cost (actual or forecast) passes 5 USD.
+    // Credits are excluded: with them the cost reads 0 until they run out.
     new budgets.CfnBudget(this, "MonthlyBudget", {
       budget: {
         budgetType: "COST",
         timeUnit: "MONTHLY",
         budgetLimit: { amount: 5, unit: "USD" },
+        costTypes: { includeCredit: false },
       },
       notificationsWithSubscribers: ["ACTUAL", "FORECASTED"].map((notificationType) => ({
         notification: {

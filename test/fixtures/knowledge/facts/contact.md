@@ -3,7 +3,7 @@ id: contact
 url: /#contact
 title_en: Contact
 title_es: Contacto
-keywords: [contact, email, hire, reach, contacto, contactar, correo, contratar]
+keywords: [contact, email, hire, reach, resume, cv, hoja, vida, contacto, contactar, correo, contratar]
 approved: true
 ---
 ## en
