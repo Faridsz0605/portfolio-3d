@@ -41,7 +41,7 @@ Facts (roles, dates, certifications, metrics) come from the CV; the content test
 
 ## Blog
 
-Markdown in `src/content/blog/`. Frontmatter: `title`, `description`, `date`, `tags`, `published`, `lang` (`en`|`es`, default `en`), `translationOf` (slug of the other language's post). Posts are filtered by locale. `scripts/sync-obsidian-blog.js` still copies notes from Obsidian.
+Markdown in `src/content/blog/`. Frontmatter: `title`, `description`, `date`, `tags`, `published`, `lang` (`en`|`es`, default `en`), `translationOf` (slug of the other language's post). Posts are filtered by locale. Publishing is opt-in: only `published: true` is listed, routed and added to the sitemap.
 
 ## Build
 
@@ -49,10 +49,10 @@ Markdown in `src/content/blog/`. Frontmatter: `title`, `description`, `date`, `t
 
 ## CI/CD
 
-- `ci.yml` (PRs and `main`): install (frozen lockfile), lint, test, build, `cdk synth`.
-- `deploy.yml` (push to `main`, manual): build → OIDC role → `s3 sync` (hashed assets `immutable`; HTML, sitemap, robots, llms `no-cache`; rest 1 day with `--delete`) → CloudFront invalidation `/*`. `concurrency: deploy-prod` cancels a running deploy when a newer push arrives.
+- `ci.yml` (PRs, and called by `deploy.yml`): install (frozen lockfile), lint, test, build, `cdk synth`. Node version comes from `.nvmrc`.
+- `deploy.yml` (push to `main`, manual): runs `ci.yml` first, then build → OIDC role → `s3 sync` (hashed assets `immutable`; HTML, sitemap, robots, llms `no-cache`; rest 1 day with `--delete`) → CloudFront invalidation `/*`. `concurrency: deploy-prod` queues deploys and never cancels a running one.
 - Infrastructure is not deployed from CI. See `infra/README.md`.
 
 ## Infrastructure
 
-Route 53 → CloudFront (OAC, security headers policy, viewer-request function for `www` redirect + SPA fallback) → private S3 bucket. GitHub Actions assumes a least-privilege role through OIDC, restricted to the `main` branch.
+Route 53 → CloudFront (OAC, security headers policy, viewer-request function for `www` redirect + SPA fallback) → private S3 bucket. GitHub Actions assumes a least-privilege role through OIDC, restricted to the `main` branch. The stack has termination protection and a 5 USD monthly budget alert.

@@ -6,23 +6,29 @@ on:
   workflow_dispatch:
 
 permissions:
-  id-token: write # OIDC to AWS
   contents: read
 
-# Newest push wins: cancel any deploy still running.
+# Deploys queue up: a running sync is never cut off halfway.
 concurrency:
   group: deploy-prod
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: check # no publish unless lint, tests, build and cdk synth pass
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDC to AWS
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
@@ -34,7 +40,7 @@ jobs:
           VITE_APP_EMAILJS_PUBLIC_KEY: ${{ secrets.VITE_APP_EMAILJS_PUBLIC_KEY }}
           VITE_FEATURE_SERVICES: ${{ vars.VITE_FEATURE_SERVICES || 'false' }}
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: us-east-1

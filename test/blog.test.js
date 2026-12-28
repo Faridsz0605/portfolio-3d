@@ -11,10 +11,12 @@ import { parseMarkdown } from "../src/lib/frontmatter.js";
 const md = (fm, body = "Hello world") => `---\n${fm}\n---\n\n${body}`;
 
 const files = {
-  "/c/a.md": md('title: "A"\ndate: "2026-01-01"\ntags: ["x", "y"]\nlang: en\ntranslationOf: b'),
-  "/c/b.md": md('title: "B"\ndate: "2026-02-01"\nlang: es\ntranslationOf: a'),
+  "/c/a.md": md('title: "A"\ndate: "2026-01-01"\ntags: ["x", "y"]\nlang: en\ntranslationOf: b\npublished: true'),
+  "/c/b.md": md('title: "B"\ndate: "2026-02-01"\nlang: es\ntranslationOf: a\npublished: true'),
   "/c/draft.md": md('title: "D"\ndate: "2026-03-01"\npublished: false'),
-  "/c/nolang.md": md('title: "N"\ndate: "2025-01-01"'),
+  "/c/nolang.md": md('title: "N"\ndate: "2025-01-01"\npublished: true'),
+  "/c/unmarked.md": md('title: "U"\ndate: "2026-04-01"'),
+  "/c/yes.md": md('title: "Y"\ndate: "2026-04-01"\npublished: yes'),
 };
 
 describe("frontmatter", () => {
@@ -31,7 +33,7 @@ describe("frontmatter", () => {
 describe("blog", () => {
   const posts = buildPosts(files);
 
-  it("drops unpublished posts and sorts newest first", () => {
+  it("publishes only explicit `published: true`, newest first", () => {
     expect(posts.map((p) => p.slug)).toEqual(["b", "a", "nolang"]);
   });
   it("defaults lang to en", () => {
