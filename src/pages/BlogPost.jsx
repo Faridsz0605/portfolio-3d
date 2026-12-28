@@ -1,59 +1,51 @@
+import { Link, useParams } from "react-router";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import Seo from "../components/Seo";
+import { useLocale } from "../i18n/useLocale";
 import { getBlogPost } from "../lib/blog";
 
-const BlogPost = ({ slug }) => {
-  const post = getBlogPost(slug);
+const BlogPost = () => {
+  const { slug } = useParams();
+  const { t, locale, path } = useLocale();
+  const b = t.blog;
+  const post = getBlogPost(slug, locale);
 
   if (!post) {
     return (
-      <main className="blog-page">
-        <section className="section-padding">
-          <div className="blog-container blog-empty-state">
-            <p className="section-kicker">Missing note</p>
-            <h1 className="display-title blog-title">Post not found</h1>
-            <p className="blog-lede">
-              This Markdown note is not published yet or the URL is incorrect.
-            </p>
-            <a href="/blog" className="button-secondary">
-              Back to blog
-            </a>
-          </div>
-        </section>
-      </main>
+      <section className="pt-32 pb-24">
+        <Seo title={`${b.missingTitle} — ${t.name}`} path={`/blog/${slug}`} />
+        <div className="page min-h-[50vh]">
+          <p className="kicker">{b.missingKicker}</p>
+          <h1 className="h-display text-5xl md:text-7xl">{b.missingTitle}</h1>
+          <p className="lede mt-6">{b.missingText}</p>
+          <Link to={path("/blog")} className="btn-ghost mt-8">{b.backToBlog}</Link>
+        </div>
+      </section>
     );
   }
 
   return (
-    <main className="blog-page">
-      <article className="blog-article section-padding">
-        <div className="blog-container blog-article-shell">
-          <a href="/blog" className="terminal-link">
-            ← Back to all notes
-          </a>
-          <header className="blog-article-header">
-            <div className="blog-card-meta">
-              <span>{post.displayDate}</span>
-              <span>{post.readingTime}</span>
-            </div>
-            <h1 className="display-title blog-article-title">{post.title}</h1>
-            <p>{post.description}</p>
-            <div className="blog-tags" aria-label="Post tags">
-              {post.tags.map((tag) => (
-                <span key={tag}>{tag}</span>
-              ))}
-            </div>
-          </header>
-
-          <div className="blog-prose">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {post.content}
-            </ReactMarkdown>
-          </div>
+    <article className="pt-32 pb-24">
+      <Seo title={`${post.title} — ${t.name}`} description={post.description} path={`/blog/${post.slug}`} type="article" />
+      <div className="page max-w-4xl">
+        <Link to={path("/blog")} className="link text-sm">{b.back}</Link>
+        <header className="mt-10 border-b border-line pb-10">
+          <p className="text-xs uppercase tracking-[0.18em] text-muted">
+            {post.displayDate} · {post.readingTime}
+          </p>
+          <h1 className="h-display mt-4 text-4xl md:text-6xl">{post.title}</h1>
+          <p className="lede mt-6">{post.description}</p>
+          <ul className="mt-6 flex flex-wrap gap-2" aria-label={b.tagsLabel}>
+            {post.tags.map((tag) => <li key={tag} className="chip">{tag}</li>)}
+          </ul>
+        </header>
+        <div className="prose-post">
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.content}</ReactMarkdown>
         </div>
-      </article>
-    </main>
+      </div>
+    </article>
   );
 };
 

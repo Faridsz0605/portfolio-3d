@@ -1,27 +1,40 @@
+"""Screenshot a URL at desktop/tablet/mobile widths.
+
+Usage: python scripts/capture_screenshot.py URL OUT_DIR [PREFIX] [--full]
+Needs: pip install playwright && playwright install chromium
+"""
+import sys
+from pathlib import Path
+
 from playwright.sync_api import sync_playwright
 
+VIEWPORTS = [("desktop", 1440, 900), ("tablet", 768, 1024), ("mobile", 375, 812)]
 
-def capture(url, output_path, viewport_width=1920, viewport_height=1080):
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    full = "--full" in sys.argv
+    url, out = args[0], Path(args[1])
+    prefix = args[2] if len(args) > 2 else "shot"
+    out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": viewport_width, "height": viewport_height})
-        page.goto(url, wait_until="networkidle")
-        page.screenshot(path=output_path, full_page=False)
+        for name, w, h in VIEWPORTS:
+            page = browser.new_page(viewport={"width": w, "height": h})
+            page.goto(url, wait_until="networkidle")
+            page.wait_for_timeout(1500)
+            if full:  # scroll to trigger reveals
+                for y in range(0, page.evaluate("document.body.scrollHeight"), 500):
+                    page.mouse.wheel(0, 500)
+                    page.wait_for_timeout(120)
+                page.evaluate("window.scrollTo(0,0)")
+                page.wait_for_timeout(500)
+            path = out / f"{prefix}-{name}.png"
+            page.screenshot(path=str(path), full_page=full)
+            print("saved", path)
+            page.close()
         browser.close()
 
 
 if __name__ == "__main__":
-    url = "https://faridsz0605.github.io/portfolio-3d/"
-
-    viewports = [
-        ("desktop", 1920, 1080),
-        ("laptop", 1366, 768),
-        ("tablet", 768, 1024),
-        ("mobile", 375, 812),
-    ]
-
-    for name, w, h in viewports:
-        path = f"/home/faris/Desktop/gemini/3d-portfolio/screenshots/{name}.png"
-        print(f"Capturing {name} ({w}x{h}) -> {path}")
-        capture(url, path, w, h)
-        print(f"  Done: {path}")
+    main()

@@ -1,117 +1,83 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
 
-import { navLinks } from "../constants";
+import { features } from "../config/features";
+import { useLocale } from "../i18n/useLocale";
+import LanguageSwitch from "./LanguageSwitch";
+import ThemeToggle from "./ThemeToggle";
 
 const NavBar = () => {
-  const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const isBlogRoute = window.location.pathname.startsWith("/blog");
+  const { t, path } = useLocale();
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    if (!open) return undefined;
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
-  const closeMenu = () => setMenuOpen(false);
+  const links = [
+    { to: path("/#work"), label: t.nav.work },
+    { to: path("/#experience"), label: t.nav.experience },
+    { to: path("/#stack"), label: t.nav.stack },
+    { to: path("/#certifications"), label: t.nav.certifications },
+    ...(features.services ? [{ to: path("/#services"), label: t.nav.services }] : []),
+    { to: path("/blog"), label: t.nav.blog },
+    { to: path("/#contact"), label: t.nav.contact },
+  ];
+  const close = () => setOpen(false);
+  const linkClass = "text-xs font-semibold uppercase tracking-[0.18em] text-ink transition-opacity hover:opacity-60";
 
   return (
-    <>
-      <header className={`navbar ${scrolled ? "scrolled" : "not-scrolled"}`}>
-        <div className="inner">
-          <a href="/#hero" className="logo">
-            <span className="logo-mark" aria-hidden="true">
-              F
-            </span>
-            <span>Farid Sayago</span>
-          </a>
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-line bg-paper/90 backdrop-blur">
+      <div className="page flex h-16 items-center justify-between gap-6">
+        <Link to={path("/")} className={linkClass}>
+          {t.name}
+        </Link>
 
-          <nav className="desktop">
-            <ul>
-              {navLinks.map(({ link, name }) => (
-                <li key={name} className="group">
-                  <a href={isBlogRoute ? `/${link}` : link}>
-                    <span>{name}</span>
-                    <span className="underline" />
-                  </a>
-                </li>
-              ))}
-              <li className="group">
-                <a href="/blog" aria-current={isBlogRoute ? "page" : undefined}>
-                  <span>Blog</span>
-                  <span className="underline" />
-                </a>
-              </li>
-            </ul>
-          </nav>
-
-          <div className="nav-meta">
-            <a href={isBlogRoute ? "/#contact" : "#contact"} className="available">
-              <span className="blue-dot" /> Available for work
-            </a>
-            <span className="h-6 w-px bg-line" />
-            <span>v1.0.0</span>
-            <span aria-hidden="true">☼</span>
-          </div>
-
-          <div className="flex items-center justify-end lg:hidden">
-            <button
-              className="hamburger lg:hidden"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
-              aria-expanded={menuOpen}
-            >
-              <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div
-        className={`mobile-menu ${menuOpen ? "open" : ""}`}
-        aria-hidden={!menuOpen}
-      >
-        <nav>
-          <ul>
-            {navLinks.map(({ link, name }) => (
-              <li key={name}>
-                <a href={isBlogRoute ? `/${link}` : link} onClick={closeMenu}>
-                  {name}
-                </a>
+        <nav aria-label={t.a11y.mainNav} className="hidden xl:block">
+          <ul className="flex items-center gap-8">
+            {links.map(({ to, label }) => (
+              <li key={to}>
+                <Link to={to} className={linkClass}>{label}</Link>
               </li>
             ))}
-            <li>
-              <a href="/blog" onClick={closeMenu}>
-                Blog
-              </a>
-            </li>
           </ul>
-          <a
-            href={isBlogRoute ? "/#contact" : "#contact"}
-            className="mobile-contact-btn"
-            onClick={closeMenu}
-          >
-            Available for work
-          </a>
         </nav>
+
+        <div className="flex items-center gap-1">
+          <LanguageSwitch />
+          <ThemeToggle />
+          <button
+            type="button"
+            className="grid size-11 place-items-center text-ink xl:hidden"
+            onClick={() => setOpen((v) => !v)}
+            aria-label={open ? t.a11y.menuClose : t.a11y.menuOpen}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+              {open ? <path d="M3 3l12 12M15 3L3 15" /> : <path d="M2 5h14M2 9h14M2 13h14" />}
+            </svg>
+          </button>
+        </div>
       </div>
 
-      {menuOpen && (
-        <div
-          className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm"
-          onClick={closeMenu}
-          aria-hidden="true"
-        />
+      {open && (
+        <nav id="mobile-menu" aria-label={t.a11y.mainNav} className="border-t border-line bg-paper xl:hidden">
+          <ul className="page py-2">
+            {links.map(({ to, label }) => (
+              <li key={to}>
+                <Link to={to} onClick={close} className="block py-4 font-display text-3xl uppercase">
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       )}
-    </>
+    </header>
   );
 };
 

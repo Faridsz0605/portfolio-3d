@@ -1,86 +1,53 @@
 import { useRef } from "react";
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-import { expCards } from "../constants";
-import TitleHeader from "../components/TitleHeader";
-
-gsap.registerPlugin(ScrollTrigger);
+import { useLocale } from "../i18n/useLocale";
+import { useReveal } from "../lib/useReveal";
 
 const Experience = () => {
-  const containerRef = useRef(null);
-
-  useGSAP(() => {
-    gsap.fromTo(
-      ".experience-row",
-      { y: 36, opacity: 0 },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.85,
-        stagger: 0.14,
-        ease: "power3.out",
-        scrollTrigger: {
-          trigger: containerRef.current,
-          start: "top 70%",
-        },
-      },
-    );
-  }, []);
+  const { t } = useLocale();
+  const ref = useRef(null);
+  useReveal(ref);
+  const { experience: exp } = t;
 
   return (
-    <section id="experience" className="section-padding" ref={containerRef}>
-      <TitleHeader title="Experience built around delivery." sub="05 Timeline" />
+    <section id="experience" ref={ref} className="section rule">
+      <div className="page split">
+        <p className="kicker" data-reveal>{exp.kicker}</p>
+        <div>
+          <h2 className="h-section" data-reveal>{exp.title}</h2>
 
-      <div className="mx-auto max-w-[1720px] rounded-xl glass-panel px-5 md:px-8">
-        {expCards.map((card, index) => (
-          <article key={card.title} className="experience-row exp-card-wrapper">
-            <div className="flex items-start gap-4">
-              <div className={`timeline-logo ${card.logoBg ?? ""}`}>
-                <img
-                  src={card.logoPath}
-                  alt={`${card.company} logo`}
-                  className={`h-full w-full ${card.logoClass ?? "object-contain"}`}
-                />
-              </div>
-              <div>
-                <p className="font-mono text-sm text-electric">
-                  {String(index + 1).padStart(2, "0")}
-                </p>
-                <p className="mt-2 font-mono text-xs uppercase tracking-[0.18em] text-muted">
-                  {card.date}
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <div className="grid gap-4 lg:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)] lg:items-start xl:grid-cols-[minmax(17rem,20rem)_minmax(0,1fr)]">
-                <div>
-                  <h3 className="text-3xl font-semibold tracking-[-0.05em] text-ink">
-                    {card.title}
-                  </h3>
-                  <p className="mt-2 text-muted-strong">{card.company}</p>
-                </div>
-                <p className="w-full max-w-none text-sm leading-6 text-muted">
-                  {card.review}
-                </p>
-              </div>
-
-              <ul className="mt-8 grid gap-3 md:grid-cols-3">
-                {card.responsibilities.map((responsibility) => (
-                  <li
-                    key={responsibility}
-                    className="rounded-lg border border-line bg-night-100/50 p-4 text-sm leading-6 text-muted-strong"
-                  >
-                    <span className="mr-2 text-electric">›</span>
-                    {responsibility}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </article>
-        ))}
+          <ol className="mt-16">
+            {exp.items.map((item) => (
+              <li key={item.id} data-reveal className="rule py-10">
+                <article className="grid gap-8 md:grid-cols-[0.8fr_1.2fr]">
+                  <header>
+                    <p className="text-xs uppercase tracking-[0.18em] text-muted">{item.date}</p>
+                    <h3 className="mt-3 font-display text-3xl uppercase leading-none">{item.title}</h3>
+                    <p className="mt-4 flex items-center gap-3 text-sm">
+                      {item.logo ? (
+                        <img src={item.logo} alt="" width="36" height="36" className="size-9 bg-white object-contain p-0.5" />
+                      ) : (
+                        <span aria-hidden="true" className="grid size-9 place-items-center border border-line font-display text-sm">{item.monogram}</span>
+                      )}
+                      <span>
+                        {item.company}
+                        <span className="block text-muted">{item.place}</span>
+                      </span>
+                    </p>
+                  </header>
+                  <ul className="grid gap-3 text-sm leading-7 text-muted">
+                    {item.points.map((pt) => (
+                      <li key={pt} className="flex gap-3">
+                        <span aria-hidden="true" className="mt-3.5 h-px w-4 flex-none bg-ink" />
+                        {pt}
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );

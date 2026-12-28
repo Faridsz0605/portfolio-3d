@@ -4,6 +4,8 @@ description: "A practical first note on building reliable machine-learning workf
 date: "2026-05-01"
 tags: ["MLOps", "Python", "Infrastructure"]
 published: true
+lang: en
+translationOf: notas-mlops-empezar-pequeno
 ---
 
 # MLOps Field Notes: Start Small, Stay Reliable

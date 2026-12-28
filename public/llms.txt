@@ -1,22 +1,29 @@
-# Farid Sayago — MLOps Engineer Portfolio
+# Farid Sayago — Data Engineer Portfolio
 
-Farid Sayago is an MLOps Engineer and DevOps specialist from Colombia.
-He specializes in Python, data pipelines, AWS, Kubernetes, Docker, Terraform, and AI agent orchestration.
+Farid Sayago is a Data Engineer in Bogotá, Colombia: Data Engineer · BI Engineer · Snowflake · Databricks · Azure · AWS.
+He has 2+ years building ETL/ELT pipelines, data models and BI. The site is available in English (https://sayagos.tech/) and Spanish (https://sayagos.tech/es).
 
-## Professional Experience
-- Data Analyst at Intcomex (June 2025 – January 2026): Power BI dashboards, OLAP ETL pipelines, 14+ countries
-- Lead Investigator at Universidad Santo Tomás (June 2022 – January 2026): Econometric models, R, Python, academic publications
-- Associate Investigator at Universidad Santo Tomás (June 2024 – January 2025): Big Data with Dask, automated data pipelines
+## Experience
+- BI Engineer at Arbex (July 2026 – Present): SQL Server to Snowflake migration, CRM ingestion with Power Apps, Power Automate, Python and Azure Data Factory, automated Power BI reporting across LATAM (15+ countries)
+- Business Insights Trainee at Kimberly-Clark Professional (May 2026 – July 2026): LATAM BI analysis, Python and SQL pipelines
+- BI Analyst Trainee at Intcomex (July 2025 – February 2026): HR dashboards, OLAP cubes for 14 countries, ETL that removed 40+ hours of manual reporting per month
+- Associate Researcher at Universidad Santo Tomás (February 2025 – July 2026): ETL pipelines for 100+ GB of Colombian foreign trade data
 
 ## Projects
-- wiener-git: Python implementation of a Git clone for understanding version management internals
-- WHTTP: HTTP server written in C for hands-on study of API security and communication abstractions
-- Wiener Tickets: End-to-end MLOps workflow for ML-based ticket prediction using Python
+- SQL Server to Snowflake migration (Arbex)
+- CRM ingestion for BI (Arbex)
+- HR reporting with OLAP cubes (Intcomex)
+- Colombian foreign trade pipeline (Universidad Santo Tomás)
 
-## Tech Stack
-Python, AWS, Kubernetes, Docker, Terraform, Django, Flask, PostgreSQL, Git, Linux, Go, Anthropic MCP
+## Stack
+Azure Data Factory, Power Automate, Python (Pandas, Polars, Dask), SQL/T-SQL, Snowflake, Databricks, SQL Server, AWS, Azure, Azure DevOps, Docker, k3s, Terraform, GitHub Actions, Power BI, DAX
+
+## Certifications
+Microsoft Fabric Data Engineer Associate (DP-700), AWS Solutions Architect Associate (SAA-C03), AWS AI Practitioner, AWS Cloud Practitioner, Platzi, IBM SkillsBuild
 
 ## Contact
+Email: farid.s.villa@gmail.com
 LinkedIn: https://www.linkedin.com/in/faridsayago/
-GitHub: https://github.com/faridsz0605
-X: https://x.com/farids0805
+GitHub: https://github.com/Faridsz0605
+CV (English): https://sayagos.tech/cv/farid-sayago-cv-en.pdf
+CV (Spanish): https://sayagos.tech/cv/farid-sayago-cv-es.pdf
