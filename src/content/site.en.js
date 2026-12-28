@@ -1,4 +1,6 @@
 // Source of truth for facts: CV-eng.md. Edit both locale files together.
+import { chatEnabled } from "../lib/chatConfig.js";
+
 const site = {
   locale: "en",
   htmlLang: "en",
@@ -18,9 +20,10 @@ const site = {
         "Field notes on data engineering, MLOps, Python and cloud infrastructure.",
     },
     services: {
-      title: "Data engineering services — Farid Sayago",
-      description:
-        "ETL/ELT pipelines, system integrations and automated reporting, built to be maintained.",
+      title: chatEnabled ? "AI and data engineering services — Farid Sayago" : "Data engineering services — Farid Sayago",
+      description: chatEnabled
+        ? "AI agents with limits, ETL/ELT pipelines, system integrations and automated reporting, built to be maintained."
+        : "ETL/ELT pipelines, system integrations and automated reporting, built to be maintained.",
     },
     about: {
       title: "About Farid Sayago — AI & Data Engineer",
@@ -39,6 +42,7 @@ const site = {
     social: "Social links",
   },
   nav: {
+    ask: "Ask",
     work: "Work",
     experience: "Experience",
     stack: "Stack",
@@ -58,6 +62,30 @@ const site = {
     ctaWork: "See my work",
     ctaContact: "Get in touch",
     ctaCv: "Download CV",
+  },
+  chat: {
+    headline: "Why browse it when you can ask it?",
+    subtitle: "Talk to the portfolio.",
+    inputLabel: "Your question about Farid",
+    placeholder: "Ask about his work",
+    send: "Ask",
+    sending: "Reading…",
+    suggestionsLabel: "Questions to start with",
+    suggestions: [
+      { q: "What has he built with Snowflake?", to: "/work/sqlserver-snowflake" },
+      { q: "Where has he worked?", to: "/#experience" },
+      { q: "What services does he offer?", to: "/services" },
+      { q: "How can I contact him?", to: "/#contact" },
+    ],
+    notice: "An external AI provider processes your message and may use it to train its models. Don't include personal data. Answers can be wrong, so check the sources.",
+    log: "Conversation",
+    you: "You asked",
+    answer: "Answer",
+    sources: "Sources",
+    thinking: "Reading the portfolio…",
+    unavailable: "I can't answer right now. These pages may help.",
+    done: "That was question 10, the limit for one conversation.",
+    restart: "Start a new conversation",
   },
   cv: { href: "/cv/farid-sayago-cv-en.pdf", label: "Download CV (PDF)" },
   metrics: [
@@ -138,6 +166,22 @@ const site = {
         role: ["I designed and built the extract, transform and load pipelines.", "I worked with a multidisciplinary team.", "I co-authored research on a dietary plan and the impact of inflation in Colombia, covering both the analysis and the data engineering."],
         decisions: ["Python with libraries such as Polars to process more than 100 GB, without PySpark."],
       },
+      ...(chatEnabled
+        ? [
+            {
+              id: "portfolio-agent",
+              title: "An agent that answers about this portfolio",
+              org: "sayagos.tech",
+              problem: "Finding one fact about my work meant reading through several pages.",
+              pipeline: ["Question", "Input checks", "Source search", "Model", "Output checks", "Answer with links"],
+              stack: ["Node.js", "AWS Lambda", "API Gateway", "DynamoDB", "S3", "React"],
+              result: "The chat on the home page answers in English and Spanish with links to its sources, and gives a fixed reply when a check or every provider fails.",
+              role: ["I set the requirements, including what the agent may answer and what it must refuse, and built it with AI coding agents."],
+              decisions: ["Keyword search in memory instead of a vector database: the knowledge base is a few dozen short passages.", "When the sources do not cover a question, no model is called.", "A reply is shown only if its figures, names and links appear in the sources. That check cannot tell whether the sentence itself is right, so every answer links where it came from.", "The model has no tools, no browsing and no write access.", "Daily limits per visitor and in total. Message text is not stored or logged."],
+              href: "https://github.com/Faridsz0605/portfolio-3d",
+            },
+          ]
+        : []),
     ],
   },
   experience: {
@@ -319,9 +363,10 @@ const site = {
   },
   services: {
     kicker: "Services",
-    title: "Data engineering, built to be maintained",
-    intro:
-      "Pipelines, integrations and reporting for teams that still move data by hand.",
+    title: chatEnabled ? "AI and data engineering, built to be maintained" : "Data engineering, built to be maintained",
+    intro: chatEnabled
+      ? "Agents, pipelines, integrations and reporting for teams that still move data or answer questions by hand."
+      : "Pipelines, integrations and reporting for teams that still move data by hand.",
     labels: {
       problem: "Problem",
       deliverables: "What you get",
@@ -371,6 +416,7 @@ const site = {
       role: "Job opportunity",
       collaboration: "Collaboration",
       "services-data": "Services: data engineering",
+      "services-ai": "Services: AI engineering",
     },
   },
   footer: {

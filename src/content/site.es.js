@@ -1,4 +1,6 @@
 // Fuente de los datos: CV.md (CV-eng.md manda si difieren). Edita ambos idiomas a la vez.
+import { chatEnabled } from "../lib/chatConfig.js";
+
 const site = {
   locale: "es",
   htmlLang: "es",
@@ -18,9 +20,10 @@ const site = {
         "Notas sobre ingeniería de datos, MLOps, Python e infraestructura en la nube.",
     },
     services: {
-      title: "Servicios de ingeniería de datos — Farid Sayago",
-      description:
-        "Pipelines ETL/ELT, integraciones entre sistemas y reportería automática, hechos para mantenerse.",
+      title: chatEnabled ? "Servicios de ingeniería de IA y datos — Farid Sayago" : "Servicios de ingeniería de datos — Farid Sayago",
+      description: chatEnabled
+        ? "Agentes de IA con límites, pipelines ETL/ELT, integraciones entre sistemas y reportería automática, hechos para mantenerse."
+        : "Pipelines ETL/ELT, integraciones entre sistemas y reportería automática, hechos para mantenerse.",
     },
     about: {
       title: "Sobre Farid Sayago — AI & Data Engineer",
@@ -39,6 +42,7 @@ const site = {
     social: "Redes",
   },
   nav: {
+    ask: "Preguntar",
     work: "Proyectos",
     experience: "Experiencia",
     stack: "Stack",
@@ -58,6 +62,30 @@ const site = {
     ctaWork: "Ver mi trabajo",
     ctaContact: "Escríbeme",
     ctaCv: "Descargar CV",
+  },
+  chat: {
+    headline: "¿Para qué verlo, si puedes preguntarle?",
+    subtitle: "Habla con el portafolio.",
+    inputLabel: "Tu pregunta sobre Farid",
+    placeholder: "Tu pregunta",
+    send: "Preguntar",
+    sending: "Leyendo…",
+    suggestionsLabel: "Preguntas para empezar",
+    suggestions: [
+      { q: "¿Qué ha construido con Snowflake?", to: "/work/sqlserver-snowflake" },
+      { q: "¿Dónde ha trabajado?", to: "/#experience" },
+      { q: "¿Qué servicios ofrece?", to: "/services" },
+      { q: "¿Cómo lo contacto?", to: "/#contact" },
+    ],
+    notice: "Un proveedor externo de IA procesa tu mensaje y puede usarlo para entrenar sus modelos. No incluyas datos personales. Las respuestas pueden fallar, revisa las fuentes.",
+    log: "Conversación",
+    you: "Preguntaste",
+    answer: "Respuesta",
+    sources: "Fuentes",
+    thinking: "Leyendo el portafolio…",
+    unavailable: "No puedo responder en este momento. Estas páginas pueden servirte.",
+    done: "Esa fue la pregunta 10, el límite de una conversación.",
+    restart: "Empezar otra conversación",
   },
   cv: { href: "/cv/farid-sayago-cv-es.pdf", label: "Descargar CV (PDF)" },
   metrics: [
@@ -138,6 +166,22 @@ const site = {
         role: ["Diseñé y construí los pipelines de extracción, transformación y carga.", "Trabajé con un equipo multidisciplinario.", "Coescribí una investigación sobre un plan alimenticio y el impacto de la inflación en Colombia, desde el análisis y la ingeniería de datos."],
         decisions: ["Python con librerías como Polars para procesar más de 100 GB, sin PySpark."],
       },
+      ...(chatEnabled
+        ? [
+            {
+              id: "portfolio-agent",
+              title: "Un agente que responde sobre este portafolio",
+              org: "sayagos.tech",
+              problem: "Encontrar un dato sobre mi trabajo obligaba a recorrer varias páginas.",
+              pipeline: ["Pregunta", "Controles de entrada", "Búsqueda de fuentes", "Modelo", "Controles de salida", "Respuesta con enlaces"],
+              stack: ["Node.js", "AWS Lambda", "API Gateway", "DynamoDB", "S3", "React"],
+              result: "El chat de la portada responde en español y en inglés con enlaces a sus fuentes, y da una respuesta fija cuando falla un control o fallan todos los proveedores.",
+              role: ["Definí los requisitos, incluido lo que el agente puede responder y lo que debe rechazar, y lo construí con agentes de código."],
+              decisions: ["Búsqueda por palabras clave en memoria en lugar de una base vectorial: el conocimiento son unas decenas de textos cortos.", "Si las fuentes no cubren la pregunta, no se llama a ningún modelo.", "Una respuesta solo se muestra si sus cifras, nombres y enlaces están en las fuentes. Ese control no puede saber si la frase en sí es correcta, por eso cada respuesta enlaza de dónde salió.", "El modelo no tiene herramientas, navegación ni permisos de escritura.", "Límites diarios por visitante y en total. El texto de los mensajes no se guarda ni se registra."],
+              href: "https://github.com/Faridsz0605/portfolio-3d",
+            },
+          ]
+        : []),
     ],
   },
   experience: {
@@ -319,9 +363,10 @@ const site = {
   },
   services: {
     kicker: "Servicios",
-    title: "Ingeniería de datos, hecha para mantenerse",
-    intro:
-      "Pipelines, integraciones y reportería para equipos que todavía mueven datos a mano.",
+    title: chatEnabled ? "Ingeniería de IA y datos, hecha para mantenerse" : "Ingeniería de datos, hecha para mantenerse",
+    intro: chatEnabled
+      ? "Agentes, pipelines, integraciones y reportería para equipos que todavía mueven datos o responden preguntas a mano."
+      : "Pipelines, integraciones y reportería para equipos que todavía mueven datos a mano.",
     labels: {
       problem: "Problema",
       deliverables: "Qué recibes",
@@ -371,6 +416,7 @@ const site = {
       role: "Oportunidad laboral",
       collaboration: "Colaboración",
       "services-data": "Servicios: ingeniería de datos",
+      "services-ai": "Servicios: ingeniería de IA",
     },
   },
   footer: {

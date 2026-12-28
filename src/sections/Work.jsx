@@ -20,13 +20,11 @@ const Work = () => {
           <p className="lede mt-6" data-reveal>{work.intro}</p>
 
           <ul className="mt-16">
-            {work.projects.map((p, i) => (
+            {work.projects.map((p) => (
               <li key={p.id} data-reveal className="rule py-10">
                 <article className="grid gap-8 md:grid-cols-[0.8fr_1.2fr]">
                   <header>
-                    <p className="text-xs uppercase tracking-[0.18em] text-muted">
-                      {String(i + 1).padStart(2, "0")} · {p.org}
-                    </p>
+                    <p className="text-xs uppercase tracking-[0.18em] text-muted">{p.org}</p>
                     <h3 className="mt-3 font-display text-3xl uppercase leading-none">{p.title}</h3>
                     <Link to={path(`/work/${p.id}`)} className="link mt-5 inline-block text-sm">
                       {work.labels.caseStudy}<span className="sr-only">: {p.title}</span> →
@@ -55,19 +53,6 @@ const Work = () => {
                       <dt className={label}>{work.labels.result}</dt>
                       <dd className="mt-2">{p.result}</dd>
                     </div>
-                    <div>
-                      <dt className="sr-only">{work.labels.stack}</dt>
-                      <dd className="flex flex-wrap gap-2">
-                        {p.stack.map((s) => <span key={s} className="chip">{s}</span>)}
-                      </dd>
-                    </div>
-                    {p.href && (
-                      <div>
-                        <a href={p.href} target="_blank" rel="noopener noreferrer" className="link">
-                          {work.labels.view} ↗
-                        </a>
-                      </div>
-                    )}
                   </dl>
                 </article>
               </li>

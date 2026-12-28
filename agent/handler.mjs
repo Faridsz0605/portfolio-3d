@@ -1,0 +1,129 @@
+// POST /api/chat. Everything outside the process arrives through `deps`, so the
+// same code runs in Lambda, in tests and in the local dev server.
+//   config()    -> overrides of DEFAULT_CONFIG
+//   knowledge() -> { chunks, voice, guardrails }
+//   store.hit(key) -> how many times `key` was hit, this one included
+//   hashKey()   -> secret used to hash visitor IPs
+//   providerKey(name) -> API key, or null when not configured
+import { createHmac, randomUUID } from "node:crypto";
+
+import { ANSWERS, defaultSources } from "./answers.mjs";
+import { BadReply, checkReply, parseReply } from "./hooks/after-model.mjs";
+import { checkUsage, parseRequest, screenInput } from "./hooks/before-input.mjs";
+import { selectSources } from "./hooks/before-model.mjs";
+import { instructionsFor, messagesFor } from "./prompt.mjs";
+import { PROVIDERS, complete } from "./providers.mjs";
+
+export const DEFAULT_CONFIG = {
+  enabled: true,
+  limits: { messageChars: 500, perIpPerDay: 20, totalPerDay: 500 },
+  providers: ["kilo", "groq", "cloudflare"], // tried in this order
+  models: {}, // { providerName: modelId }
+  accountId: "", // Cloudflare account id (not a secret)
+  timeoutMs: 8000,
+};
+
+const MAX_BODY = 8000;
+const DEADLINE_MS = 25000; // API Gateway gives up at 30s
+
+/** An IPv6 visitor owns a whole /64, so that is what gets counted. */
+export const visitorAddress = (ip) => {
+  if (!ip.includes(":")) return ip;
+  const [head, tail = ""] = ip.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  return [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right].slice(0, 4).join(":");
+};
+
+const reply = (statusCode, status, answer, sources) => ({
+  statusCode,
+  headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  body: JSON.stringify({ answer, sources, status }),
+});
+
+export const createHandler = (deps) => async (event) => {
+  const { now = () => Date.now(), log = () => {}, fetch: send } = deps;
+  const started = now();
+  let locale = "en";
+  let answers = ANSWERS;
+
+  const done = (statusCode, status, kind, sources = defaultSources(locale), answer = answers[kind][locale], info = {}) => {
+    log({ status, reason: kind, code: statusCode, ms: now() - started, ...info }); // never message text or IP
+    return reply(statusCode, status, answer, sources);
+  };
+
+  try {
+    const overrides = await deps.config();
+    const config = { ...DEFAULT_CONFIG, ...overrides, limits: { ...DEFAULT_CONFIG.limits, ...overrides.limits } };
+
+    const raw = event.isBase64Encoded ? Buffer.from(event.body ?? "", "base64").toString() : (event.body ?? "");
+    let body = null;
+    try {
+      body = raw.length <= MAX_BODY ? JSON.parse(raw) : null;
+    } catch {
+      /* invalid JSON is an invalid request */
+    }
+    if (body?.locale === "es") locale = "es";
+    const request = parseRequest(body, config.limits);
+    if (!request) return done(400, "blocked", "invalid");
+
+    if (config.enabled !== true) return done(200, "fallback", "fallback");
+
+    const day = new Date(started).toISOString().slice(0, 10);
+    const ip = event.requestContext?.http?.sourceIp;
+    if (!ip) throw new Error("no source IP");
+    const visitor = createHmac("sha256", await deps.hashKey()).update(`${day}|${visitorAddress(ip)}`).digest("hex");
+    if (!(await checkUsage(deps.store, visitor, day, config.limits))) return done(429, "blocked", "limit");
+
+    const { chunks, voice, guardrails } = await deps.knowledge();
+    answers = { ...ANSWERS, ...guardrails.answers };
+
+    const screened = screenInput([request.message, ...request.history], guardrails);
+    if (screened) {
+      const personal = screened.reason === "personal" || screened.reason === "secret";
+      const fixed = screened.topic?.answer?.[locale];
+      return done(200, "blocked", personal ? "personalData" : "blocked", defaultSources(locale), fixed, {
+        reason: screened.reason,
+      });
+    }
+
+    const sources = selectSources(chunks, request);
+    if (!sources) return done(200, "unknown", "unknown");
+
+    const links = (ids) =>
+      [...new Map(sources.filter((c) => ids.includes(c.id)).map((c) => [c.url, { title: c.title, url: c.url }])).values()];
+    const related = links(sources.slice(0, 3).map((c) => c.id));
+
+    const canary = `ref-${randomUUID().slice(0, 8)}`;
+    const instructions = instructionsFor(locale, voice, canary);
+    const messages = messagesFor(instructions, sources, request);
+
+    for (const name of config.providers) {
+      const provider = PROVIDERS[name];
+      const timeoutMs = Math.min(config.timeoutMs, DEADLINE_MS - (now() - started));
+      if (!provider || timeoutMs <= 0 || !(provider.production || deps.allowTrialProviders)) continue;
+      try {
+        const key = await deps.providerKey(name);
+        if (key === null) continue;
+        const url = provider.url.replace("{accountId}", config.accountId);
+        const text = await complete(
+          { ...provider, url, key, model: config.models[name] ?? provider.model },
+          messages,
+          { timeoutMs, ...(send && { fetch: send }) },
+        );
+        const output = parseReply(text);
+        if (output.status === "unknown") return done(200, "unknown", "unknown", related, undefined, { provider: name });
+        const rejected = checkReply(output, { chunks: sources, guardrails, instructions, canary });
+        // A reply that invents or leaks is not retried elsewhere until one slips through.
+        if (rejected) return done(200, "unknown", "unknown", related, undefined, { provider: name, rejected });
+        return done(200, "answered", "answered", links(output.sources), output.answer, { provider: name });
+      } catch (error) {
+        log({ provider: name, failed: error instanceof BadReply ? error.message : error.name === "TimeoutError" ? "timeout" : error.message });
+      }
+    }
+    return done(200, "fallback", "fallback");
+  } catch (error) {
+    log({ error: error.name, detail: error.message });
+    return done(503, "fallback", "fallback");
+  }
+};

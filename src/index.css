@@ -61,7 +61,16 @@ body {
   outline-offset: 4px;
 }
 
-/* Hairlines of the high-contrast display face vanish at small sizes: thicken them. */
+/* At large sizes the automatic optical size draws hairlines so thin that "H" reads
+   as "II" and "+" as "|". Pin a sturdier cut of the same face. */
+.font-display,
+.h-display,
+.h-section {
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 28;
+}
+
+/* Small headings also need more weight. */
 h3.font-display,
 h4.font-display,
 dd.font-display {
@@ -123,6 +132,14 @@ dd.font-display {
     @apply text-ink underline decoration-ink underline-offset-[6px] transition-[text-decoration-color,color] duration-200 hover:decoration-transparent;
   }
 
+  /* The question line: its rule takes the accent while the visitor types. */
+  .composer {
+    @apply transition-[border-color,box-shadow] duration-200;
+  }
+  .composer:focus-within {
+    border-color: var(--signal);
+    box-shadow: 0 2px 0 var(--signal);
+  }
   .field label {
     @apply mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-muted;
   }
@@ -173,6 +190,20 @@ dd.font-display {
   .prose-post table { @apply w-full text-left; }
   .prose-post th,
   .prose-post td { @apply border-b border-line px-4 py-3; }
+}
+
+/* The composer's thick accent rule is its focus indicator (unlayered to win over :focus-visible). */
+.composer input:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chat-answer {
+    animation: fade-in 0.25s ease-out;
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
 }
 
 /* Scroll reveal: hidden only when motion is allowed and JS has marked the element. */

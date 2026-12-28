@@ -4,9 +4,9 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  { ignores: ['dist', 'dist-ssr', 'infra/**'] },
+  { ignores: ['dist', 'dist-ssr', 'infra/**', 'knowledge/**'] },
   {
-    files: ['**/*.{js,jsx}'],
+    files: ['**/*.{js,jsx,mjs}'],
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
@@ -31,7 +31,7 @@ export default [
     },
   },
   {
-    files: ['scripts/**/*.js', 'vite.config.js'],
+    files: ['scripts/**/*.js', 'vite.config.js', 'agent/**/*.mjs', 'test/**/*.js'],
     languageOptions: { globals: globals.node },
   },
 ]

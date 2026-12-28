@@ -12,6 +12,7 @@ Hosting for `sayagos.tech`: AWS Amplify Hosting + Route 53 + ACM, plus an IAM ro
 | IAM role | only `repo:Faridsz0605/portfolio-3d:ref:refs/heads/main`; may only create and start deployments on that branch |
 | AWS Budgets | email alert when actual or forecast monthly cost (whole account) passes 5 USD |
 | Protection | stack termination protection |
+| Chat agent | HTTP API (throttled), Lambda, DynamoDB table with TTL, private versioned S3 bucket (retained), 2-week log group. See [docs/agent.md](../docs/agent.md#first-deploy) |
 
 Cost: Route 53 zone about 0.50 USD a month; Amplify charges per GB served and stored. **If the account is on the AWS Free plan, upgrade it before it expires**, or AWS closes the account and the site and DNS stop.
 

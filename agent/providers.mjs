@@ -1,0 +1,42 @@
+// One adapter for every OpenAI-compatible provider. `production` follows the terms
+// review in docs/llm-providers.md: only those may serve the public chat.
+export const PROVIDERS = {
+  kilo: {
+    url: "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+    model: "prime-intellect/intellect-4:free",
+    production: true,
+  },
+  groq: {
+    url: "https://api.groq.com/openai/v1/chat/completions",
+    model: "openai/gpt-oss-120b",
+    extra: { reasoning_effort: "low", response_format: { type: "json_object" } },
+    production: true,
+  },
+  cloudflare: {
+    url: "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/chat/completions",
+    model: "@cf/openai/gpt-oss-120b",
+    production: true,
+  },
+  // Trial terms forbid production use: local development only.
+  nvidia: {
+    url: "https://integrate.api.nvidia.com/v1/chat/completions",
+    model: "nvidia/nemotron-3.5-lightning-30b-a3b",
+    production: false,
+  },
+};
+
+export const MAX_TOKENS = 1500; // reasoning models spend part of this before answering
+
+/** -> the reply text. Throws on any HTTP error, timeout or unexpected body. */
+export const complete = async ({ url, model, extra, key }, messages, { timeoutMs, fetch: send = fetch }) => {
+  const response = await send(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(key && { authorization: `Bearer ${key}` }) },
+    body: JSON.stringify({ model, messages, temperature: 0.2, max_tokens: MAX_TOKENS, ...extra }),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const text = (await response.json())?.choices?.[0]?.message?.content;
+  if (typeof text !== "string") throw new Error("no content");
+  return text;
+};

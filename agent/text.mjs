@@ -1,0 +1,37 @@
+// Text helpers shared by retrieval and the guardrail hooks.
+
+/** Lowercase, no accents, no zero-width characters, single spaces. */
+export const normalize = (value) =>
+  String(value)
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f\u200b-\u200f\u2060\ufeff]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+
+export const words = (value) => normalize(value).match(/[a-z0-9]+/g) ?? [];
+
+// "pipelines"/"pipeline", "certificaciones"/"certificacion" and "reportes"/"reporte" must meet.
+export const stem = (word) => {
+  let out = word;
+  if (out.length > 3 && out.endsWith("s")) out = out.slice(0, -1);
+  if (out.length > 4 && out.endsWith("e")) out = out.slice(0, -1);
+  return out;
+};
+
+const STOPWORDS = new Set(
+  `a an and any are as at be been being but by can could did do does doing done for from had has have he her here him his how i if in into is it its
+  just kind know knows like list may me more much my of on or our please s show so some summarize summary tell than that the their them then there
+  these they this those to too type us used uses using was we were what when where which who whom why will with would you your about also explain
+  describe give get got let farid sayago villamizar portfolio anything something
+  al algo algun alguna algunas alguno algunos ante antes aqui asi cada como con conoce conocer cosa cual cuales cuando cuanta cuantas cuanto cuantos
+  cuenta cuentame da dame de del desde despues dime donde e el ella ellos en entre era es esa esas ese eso esos esta estan estas este esto estos
+  explica explicame favor fue fueron ha habla hablame han hace hacer hago has hay he hizo la las le les lo los mas me mi mis mucho muy no nos o os otra
+  otro para pero poco por porfa porque puede puedes pueden que quien quienes resume resumen sabe saber se sea ser si sido sin sobre son soy su sus
+  tambien tan te tiene tienen tipo todo todos tu tus un una uno unos usa usado usando y ya yo`
+    .split(/\s+/)
+    .filter(Boolean),
+);
+
+/** Words worth searching for, stemmed. */
+export const terms = (value) => [...new Set(words(value).filter((w) => w.length > 1 && !STOPWORDS.has(w)).map(stem))];

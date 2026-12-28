@@ -1,36 +1,50 @@
+import { useSyncExternalStore } from "react";
 import { Link } from "react-router";
 
 import { useLocale } from "../i18n/useLocale";
+import { chatEnabled } from "../lib/chatConfig";
+import { getServerTurns, getTurns, subscribe } from "../lib/chatStore";
+import Ask from "./Ask";
 
 const Hero = () => {
-  const { t, path } = useLocale();
-  const { hero } = t;
-  const [first, ...rest] = t.name.split(" ");
+  const { t, locale, path } = useLocale();
+  const { hero, chat } = t;
+  // Once a conversation starts, the headline steps back and leaves it the room.
+  const talking = useSyncExternalStore(subscribe, () => getTurns(locale).length > 0, () => getServerTurns().length > 0);
 
   return (
-    <section id="hero" className="flex min-h-[100svh] items-end pt-28 pb-16 md:pb-24">
-      <div className="page grid gap-14 lg:grid-cols-[minmax(0,22rem)_1fr] lg:items-end lg:gap-20">
-        <div className="order-2 lg:order-1">
-          <p className="kicker">{hero.eyebrow}</p>
-          {hero.profile.map((p) => (
-            <p key={p} className="mt-5 text-sm leading-7 text-muted">{p}</p>
-          ))}
-          <a href={t.cv.href} download className="link mt-6 inline-block text-sm font-semibold">
-            {t.cv.label}
-          </a>
+    <section id="hero" className="flex min-h-[100svh] items-center pt-28 pb-16">
+      <div className="page grid gap-12 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
+        <div className="order-2 lg:order-1 lg:self-end">
+          <p className="max-w-xl text-sm leading-7 text-muted">{hero.profile[0]}</p>
+          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold lg:flex-col">
+            <a href={t.cv.href} download className="link w-fit">{t.cv.label}</a>
+            <Link to={path("/#work")} className="link w-fit">{hero.ctaWork}</Link>
+            <Link to={path("/#contact")} className="link w-fit">{hero.ctaContact}</Link>
+          </div>
         </div>
 
-        <div className="order-1 lg:order-2">
-          <h1 className="h-display text-[clamp(3.5rem,13vw,9.5rem)]">
-            {first}
-            <br />
-            {rest.join(" ")}
+        <div className="order-1 min-w-0 lg:order-2">
+          <h1>
+            {chatEnabled && (
+              <span className="mb-5 block text-xs font-semibold uppercase leading-6 tracking-[0.2em]">
+                {t.name}, {t.role}
+              </span>
+            )}
+            <span
+              className={`h-display block text-balance ${
+                chatEnabled
+                  ? talking
+                    ? "text-3xl md:text-4xl"
+                    : "text-[clamp(2rem,10vw,2.5rem)] !leading-[1.02] md:text-[clamp(2.5rem,7vw,5.5rem)]"
+                  : "text-[clamp(3.5rem,11vw,8.5rem)]"
+              }`}
+            >
+              {chatEnabled ? chat.headline : t.name}
+            </span>
           </h1>
-          <p className="mt-8 max-w-2xl text-xs font-semibold uppercase leading-6 tracking-[0.2em]">{hero.tagline}</p>
-          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-            <Link to={path("/#work")} className="btn-primary">{hero.ctaWork}</Link>
-            <Link to={path("/#contact")} className="btn-ghost">{hero.ctaContact}</Link>
-          </div>
+          {!chatEnabled && <p className="mt-6 max-w-2xl text-xs font-semibold uppercase leading-6 tracking-[0.2em]">{hero.tagline}</p>}
+          <Ask />
         </div>
       </div>
     </section>

@@ -73,6 +73,11 @@ const CaseStudy = () => {
         <ul className="mt-6 flex flex-wrap gap-2" aria-label={labels.stack}>
           {project.stack.map((s) => <li key={s} className="chip">{s}</li>)}
         </ul>
+        {project.href && (
+          <a href={project.href} target="_blank" rel="noopener noreferrer" className="link mt-6 inline-block">
+            {labels.view} ↗
+          </a>
+        )}
       </Block>
       {related.length > 0 && (
         <Block title={c.services}>

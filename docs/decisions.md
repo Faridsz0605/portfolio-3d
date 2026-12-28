@@ -36,10 +36,6 @@ Farid chose AWS Amplify Hosting instead of S3 + CloudFront. The rest of the foun
 | Own ACM certificate instead of the Amplify-managed one | It validates through Hostinger before the cutover, so the domain serves at once |
 | Stay on the AWS Free plan for now | Farid upgrades before it expires; an expired Free plan closes the account |
 
-Open for later PRs:
-
-- PR 3: an Amplify rewrite can proxy `/api/*` to API Gateway but cannot add a secret header, so direct access to the API needs a different protection.
-
 ## Services and SEO (PR 2)
 
 | Decision | Why |
@@ -61,10 +57,31 @@ Open for later PRs:
 | PostgreSQL, Flask, Django, REST APIs, Anthropic and MCP added to the stack | Farid uses them |
 | Next phase also redesigns the user experience | Farid's request; this replaces the "no redesign" scope limit |
 
-## Planned (details land with each PR)
+## Portfolio agent (PR 3)
+
+| Decision | Why |
+| --- | --- |
+| The browser calls API Gateway directly; no Amplify rewrite, no secret header | Tested on a throwaway Amplify app: the rewrite keeps POST and every status code (403 and 404 included), but the visitor's IP is then third from the right in `X-Forwarded-For`, which anyone calling the API directly can forge. Called directly, `sourceIp` cannot be forged |
+| Protection is gateway throttling (5 req/s, burst 10) plus limits in the Lambda, and CORS for one origin | A rewrite cannot add a secret header. CSP `connect-src` names the API |
+| The public index is a file of the site (`agent-index.json`) that the Lambda fetches, not a second upload | Same content as the pages, no extra deploy permission |
+| Lambda is plain ES modules with no dependencies | Nothing to bundle; the runtime ships the AWS SDK |
+| Keyword search in memory | A few dozen short chunks |
+| A rejected reply gets a fixed answer; only HTTP errors, timeouts and bad JSON try the next provider | Retrying until something passes the checks would defeat them |
+| Providers: Kilo, Groq, Cloudflare. Not OpenCode Zen (free models only work inside OpenCode) nor NVIDIA (trial only) | Published terms, see [llm-providers.md](llm-providers.md) |
+| Chat, agent case study and AI service exist only when the build has the API URL | Merging before the backend is deployed changes nothing false or broken on the site |
+| Knowledge needs `approved: true` before upload | Farid approves what the agent may say |
+| Home reordered around the chat; "How I work" stays on `/about`; experience is collapsible; certifications and education share a section | Redesign asked for by Farid: ask first, then proof, then offer |
+| Display type pins a sturdier optical size | Hairlines vanished: the headline and "+" were unreadable |
+
+## Agent rules kept from the plan
 
 | Decision | Why |
 | --- | --- |
 | Agent knowledge lives outside git, and holds only facts that may be said in public | Guardrails lower risk but cannot guarantee zero leaks |
 | Free LLM providers whose terms allow a public chat, with a visible data notice | No paid LLM; training on messages is accepted only if visitors are told |
+
+## Planned (details land with its PR)
+
+| Decision | Why |
+| --- | --- |
 | Weekly blog workflow runs in the private vault repo | The public site repo never gets access to the vault |
