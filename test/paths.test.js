@@ -41,7 +41,7 @@ describe("locale paths", () => {
   });
 
   it("builds contact links", () => {
-    expect(contactHref("es", "services-ai")).toBe("/es?topic=services-ai#contact");
+    expect(contactHref("es", "services-data")).toBe("/es?topic=services-data#contact");
     expect(contactHref("en", "role")).toBe("/?topic=role#contact");
   });
 });

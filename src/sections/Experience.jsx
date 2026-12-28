@@ -25,7 +25,7 @@ const Experience = () => {
                     <h3 className="mt-3 font-display text-3xl uppercase leading-none">{item.title}</h3>
                     <p className="mt-4 flex items-center gap-3 text-sm">
                       {item.logo ? (
-                        <img src={item.logo} alt="" width="36" height="36" className="size-9 bg-white object-contain p-0.5" />
+                        <img src={item.logo} alt="" width="36" height="36" loading="lazy" className="size-9 bg-white object-contain p-0.5" />
                       ) : (
                         <span aria-hidden="true" className="grid size-9 place-items-center border border-line font-display text-sm">{item.monogram}</span>
                       )}

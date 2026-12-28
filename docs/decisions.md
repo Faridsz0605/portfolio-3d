@@ -53,6 +53,14 @@ Open for later PRs:
 | Services are always visible; the feature flag is gone | The offer is now part of the site |
 | EmailJS stays for the contact form | It works today |
 
+## Content review (after PR 2)
+
+| Decision | Why |
+| --- | --- |
+| AI agents, LLM automation and data APIs removed from services | No case study backs them yet; AI engineering can return once the portfolio agent is one |
+| PostgreSQL, Flask, Django, REST APIs, Anthropic and MCP added to the stack | Farid uses them |
+| Next phase also redesigns the user experience | Farid's request; this replaces the "no redesign" scope limit |
+
 ## Planned (details land with each PR)
 
 | Decision | Why |

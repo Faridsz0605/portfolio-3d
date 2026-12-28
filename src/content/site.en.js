@@ -10,7 +10,7 @@ const site = {
     home: {
       title: "Farid Sayago — AI & Data Engineer | Portfolio",
       description:
-        "Farid Sayago is an AI & Data Engineer in Bogotá, Colombia. ETL/ELT pipelines, data models, BI and AI agents with clear limits, on Snowflake, Azure and AWS.",
+        "Farid Sayago is an AI & Data Engineer in Bogotá, Colombia. He builds ETL/ELT pipelines, data models and BI on Snowflake, Databricks, Azure and AWS.",
     },
     blog: {
       title: "Blog — Farid Sayago, AI & Data Engineer",
@@ -18,9 +18,9 @@ const site = {
         "Field notes on data engineering, MLOps, Python and cloud infrastructure.",
     },
     services: {
-      title: "AI and data engineering services — Farid Sayago",
+      title: "Data engineering services — Farid Sayago",
       description:
-        "AI agents and LLM automation with clear limits, plus ETL/ELT pipelines, integrations, data APIs and reporting.",
+        "ETL/ELT pipelines, system integrations and automated reporting, built to be maintained.",
     },
     about: {
       title: "About Farid Sayago — AI & Data Engineer",
@@ -91,7 +91,7 @@ const site = {
         result:
           "The migration reached production. I worked on it with teams in India and managed the sprints in Azure DevOps.",
         role: ["I took part in the production migration of the on-premise SQL Server databases to Snowflake, working with teams in India.", "I deployed data infrastructure to production and ran sprints in Azure DevOps."],
-        decisions: [],
+        decisions: ["The SQL Server tables were standardized, reviewed and unified to make the data flow more efficient.", "Pipelines that could be views in Snowflake were changed into views."],
       },
       {
         id: "crm-ingestion",
@@ -106,11 +106,11 @@ const site = {
           "Snowflake",
           "BI",
         ],
-        stack: ["Power Apps", "Power Automate", "Python", "Azure Data Factory", "Snowflake"],
+        stack: ["Power Apps", "Power Automate", "Python", "Polars", "Azure Data Factory", "Snowflake"],
         result:
           "CRM data now loads automatically and reaches CMI and BI already modeled.",
         role: ["I automated the ingestion of the internal CRMs by connecting Power Apps, Power Automate, Python, Snowflake and Azure Data Factory.", "I made the modeled data available to the CMI and BI teams."],
-        decisions: [],
+        decisions: ["Python with libraries such as Polars instead of PySpark: the history and volume in the Snowflake warehouse did not call for it."],
       },
       {
         id: "hr-olap",
@@ -132,11 +132,11 @@ const site = {
         problem:
           "Researchers needed 100+ GB of Colombian foreign trade data in a form they could analyze.",
         pipeline: ["Extract", "Transform", "Load"],
-        stack: ["Python", "Big data techniques"],
+        stack: ["Python", "Polars", "Big data techniques"],
         result:
           "A working ETL pipeline over the whole dataset, which fed the research I co-authored on inflation and diet in Colombia.",
         role: ["I designed and built the extract, transform and load pipelines.", "I worked with a multidisciplinary team.", "I co-authored research on a dietary plan and the impact of inflation in Colombia, covering both the analysis and the data engineering."],
-        decisions: ["Big data techniques and Python libraries to handle more than 100 GB."],
+        decisions: ["Python with libraries such as Polars to process more than 100 GB, without PySpark."],
       },
     ],
   },
@@ -209,13 +209,14 @@ const site = {
     title: "Tools, by the job they do",
     intro: "Grouped by where each tool sits in a pipeline.",
     layers: [
-      { id: "ingest", name: "Ingestion & integration", items: ["Azure Data Factory", "Power Automate", "Dataflows", "Power Query / M", "APIs"] },
+      { id: "ingest", name: "Ingestion & integration", items: ["Azure Data Factory", "Power Automate", "Dataflows", "Power Query / M", "REST APIs"] },
       { id: "process", name: "Processing", items: ["Python", "Pandas", "Polars", "Dask", "SQL", "T-SQL"] },
-      { id: "store", name: "Storage & modeling", items: ["Snowflake", "Databricks", "SQL Server", "Data Warehouse", "Lakehouse", "OLAP / OLTP modeling"] },
+      { id: "backend", name: "Backend", items: ["Flask", "Django"] },
+      { id: "store", name: "Storage & modeling", items: ["Snowflake", "Databricks", "SQL Server", "PostgreSQL", "Data Warehouse", "Lakehouse", "OLAP / OLTP modeling"] },
       { id: "quality", name: "Quality & governance", items: ["Data quality (DQ)", "Data governance"] },
       { id: "cloud", name: "Cloud & DevOps", items: ["AWS", "Azure", "Azure DevOps", "Docker", "k3s", "Terraform", "GitHub Actions", "CI/CD", "Git"] },
       { id: "bi", name: "BI", items: ["Power BI", "DAX", "Power Apps", "Excel"] },
-      { id: "ai", name: "AI", items: ["Multi-agent workflows", "Claude Code", "Prompt engineering"] },
+      { id: "ai", name: "AI", items: ["Multi-agent workflows", "Claude Code", "Prompt engineering", "Anthropic", "Model Context Protocol"] },
     ],
   },
   certifications: {
@@ -318,9 +319,9 @@ const site = {
   },
   services: {
     kicker: "Services",
-    title: "AI and data engineering, built to be maintained",
+    title: "Data engineering, built to be maintained",
     intro:
-      "Two lines of work: AI that does a defined job within clear limits, and the data engineering that keeps it, and your reports, fed.",
+      "Pipelines, integrations and reporting for teams that still move data by hand.",
     labels: {
       problem: "Problem",
       deliverables: "What you get",
@@ -369,7 +370,6 @@ const site = {
       general: "General",
       role: "Job opportunity",
       collaboration: "Collaboration",
-      "services-ai": "Services: AI engineering",
       "services-data": "Services: data engineering",
     },
   },
