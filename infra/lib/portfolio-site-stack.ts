@@ -1,13 +1,9 @@
-import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
+import * as amplify from "aws-cdk-lib/aws-amplify";
 import * as budgets from "aws-cdk-lib/aws-budgets";
 import * as acm from "aws-cdk-lib/aws-certificatemanager";
-import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
-import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as route53 from "aws-cdk-lib/aws-route53";
-import * as targets from "aws-cdk-lib/aws-route53-targets";
-import * as s3 from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
 
 export interface PortfolioSiteStackProps extends cdk.StackProps {
@@ -31,103 +27,79 @@ const CSP = [
   "frame-ancestors 'self'",
 ].join("; ");
 
+const header = (key: string, value: string) => ({ key, value });
+
+// Amplify reads this as YAML; JSON is valid YAML and needs no hand-made quoting.
+const CUSTOM_HEADERS = JSON.stringify({
+  customHeaders: [
+    {
+      pattern: "**/*",
+      headers: [
+        // Short on purpose so a bad cutover is not cached by browsers.
+        // Raise to max-age=31536000 once sayagos.tech is verified on Amplify.
+        header("Strict-Transport-Security", "max-age=86400"),
+        header("X-Content-Type-Options", "nosniff"),
+        header("X-Frame-Options", "SAMEORIGIN"),
+        header("Referrer-Policy", "strict-origin-when-cross-origin"),
+        header("Permissions-Policy", "camera=(), microphone=(), geolocation=()"),
+        header("Content-Security-Policy", CSP),
+      ],
+    },
+    {
+      pattern: "/assets/*", // file names carry a content hash
+      headers: [header("Cache-Control", "public, max-age=31536000, immutable")],
+    },
+  ],
+});
+
 export class PortfolioSiteStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: PortfolioSiteStackProps) {
     super(scope, id, props);
 
     const { domainName } = props;
-    const wwwName = `www.${domainName}`;
 
-    // DNS. After first deploy, point the registrar's nameservers at the NS outputs.
+    // DNS. The registrar's nameservers are pointed at the NS output by hand.
     const zone = new route53.PublicHostedZone(this, "Zone", { zoneName: domainName });
 
-    // Validated by DNS records in the zone above (stack waits until delegation works).
+    // Validated by DNS records (copied to the old DNS provider before the cutover).
     const certificate = new acm.Certificate(this, "Certificate", {
       domainName,
-      subjectAlternativeNames: [wwwName],
+      subjectAlternativeNames: [`www.${domainName}`],
       validation: acm.CertificateValidation.fromDns(zone),
     });
 
-    const bucket = new s3.Bucket(this, "SiteBucket", {
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      enforceSSL: true,
-      versioned: true,
-      lifecycleRules: [{ noncurrentVersionExpiration: cdk.Duration.days(30) }],
-      removalPolicy: cdk.RemovalPolicy.RETAIN,
+    // Amplify Hosting without a Git connection: GitHub Actions uploads the built
+    // site, so nothing is published unless CI passed.
+    const site = new amplify.CfnApp(this, "Site", {
+      name: domainName,
+      platform: "WEB",
+      customHeaders: CUSTOM_HEADERS,
+      customRules: [
+        { source: `https://www.${domainName}`, target: `https://${domainName}`, status: "301" },
+        // SPA fallback: paths without a file extension.
+        { source: "</^[^.]+$/>", target: "/index.html", status: "200" },
+      ],
     });
 
-    const viewerRequest = new cloudfront.Function(this, "ViewerRequest", {
-      runtime: cloudfront.FunctionRuntime.JS_2_0,
-      code: cloudfront.FunctionCode.fromFile({
-        filePath: path.join(__dirname, "..", "functions", "viewer-request.js"),
-      }),
-      comment: "www -> apex redirect and SPA route fallback",
+    const branch = new amplify.CfnBranch(this, "Branch", {
+      appId: site.attrAppId,
+      branchName: props.githubBranch,
+      stage: "PRODUCTION",
+      enableAutoBuild: false,
     });
 
-    const headers = new cloudfront.ResponseHeadersPolicy(this, "SecurityHeaders", {
-      securityHeadersBehavior: {
-        // Short on purpose so a bad cutover is not cached by browsers.
-        // Raise to days(365) once sayagos.tech is verified on CloudFront.
-        strictTransportSecurity: {
-          accessControlMaxAge: cdk.Duration.days(1),
-          includeSubdomains: false,
-          override: true,
-        },
-        contentTypeOptions: { override: true },
-        frameOptions: {
-          frameOption: cloudfront.HeadersFrameOption.SAMEORIGIN,
-          override: true,
-        },
-        referrerPolicy: {
-          referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
-          override: true,
-        },
-        contentSecurityPolicy: { contentSecurityPolicy: CSP, override: true },
+    new amplify.CfnDomain(this, "Domain", {
+      appId: site.attrAppId,
+      domainName,
+      certificateSettings: {
+        certificateType: "CUSTOM",
+        customCertificateArn: certificate.certificateArn,
       },
-      customHeadersBehavior: {
-        customHeaders: [
-          {
-            header: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=()",
-            override: true,
-          },
-        ],
-      },
+      subDomainSettings: ["", "www"].map((prefix) => ({
+        prefix,
+        branchName: branch.attrBranchName,
+      })),
     });
-
-    const distribution = new cloudfront.Distribution(this, "Distribution", {
-      comment: `${domainName} portfolio`,
-      domainNames: [domainName, wwwName],
-      certificate,
-      defaultRootObject: "index.html",
-      httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
-      priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
-      minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
-      defaultBehavior: {
-        origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
-        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
-        cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
-        responseHeadersPolicy: headers,
-        compress: true,
-        functionAssociations: [
-          {
-            function: viewerRequest,
-            eventType: cloudfront.FunctionEventType.VIEWER_REQUEST,
-          },
-        ],
-      },
-    });
-
-    const alias = route53.RecordTarget.fromAlias(new targets.CloudFrontTarget(distribution));
-    for (const [label, recordName] of [
-      ["Apex", undefined],
-      ["Www", "www"],
-    ] as const) {
-      new route53.ARecord(this, `${label}A`, { zone, recordName, target: alias });
-      new route53.AaaaRecord(this, `${label}AAAA`, { zone, recordName, target: alias });
-    }
 
     // Email alert when the account's monthly cost (actual or forecast) passes 5 USD.
     new budgets.CfnBudget(this, "MonthlyBudget", {
@@ -173,33 +145,15 @@ export class PortfolioSiteStack extends cdk.Stack {
 
     deployRole.addToPolicy(
       new iam.PolicyStatement({
-        actions: ["s3:ListBucket"],
-        resources: [bucket.bucketArn],
-      }),
-    );
-    deployRole.addToPolicy(
-      new iam.PolicyStatement({
-        actions: ["s3:PutObject", "s3:DeleteObject"],
-        resources: [bucket.arnForObjects("*")],
-      }),
-    );
-    deployRole.addToPolicy(
-      new iam.PolicyStatement({
-        actions: ["cloudfront:CreateInvalidation"],
-        resources: [
-          this.formatArn({
-            service: "cloudfront",
-            region: "",
-            resource: "distribution",
-            resourceName: distribution.distributionId,
-          }),
-        ],
+        actions: ["amplify:CreateDeployment", "amplify:StartDeployment", "amplify:GetJob"],
+        resources: [branch.attrArn, `${branch.attrArn}/*`],
       }),
     );
 
-    new cdk.CfnOutput(this, "BucketName", { value: bucket.bucketName });
-    new cdk.CfnOutput(this, "DistributionId", { value: distribution.distributionId });
-    new cdk.CfnOutput(this, "DistributionDomain", { value: distribution.distributionDomainName });
+    new cdk.CfnOutput(this, "AmplifyAppId", { value: site.attrAppId });
+    new cdk.CfnOutput(this, "AmplifyUrl", {
+      value: `https://${props.githubBranch}.${site.attrDefaultDomain}`,
+    });
     new cdk.CfnOutput(this, "DeployRoleArn", { value: deployRole.roleArn });
     new cdk.CfnOutput(this, "NameServers", { value: cdk.Fn.join(", ", zone.hostedZoneNameServers!) });
   }

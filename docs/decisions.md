@@ -25,6 +25,22 @@ What was decided for turning `sayagos.tech` into an AI/Data Engineering services
 | HSTS starts at one day without subdomains | Keeps the cutover reversible; raised once verified |
 | Certificate validated through Hostinger DNS before moving nameservers | Switching first would point the domain at a zone with no site |
 
+## Hosting moved to Amplify (after PR 1)
+
+Farid chose AWS Amplify Hosting instead of S3 + CloudFront. The rest of the foundation is unchanged.
+
+| Decision | Why |
+| --- | --- |
+| Deploy without a Git connection; GitHub Actions uploads the build | CI stays the gate, and no GitHub app or AWS key is needed |
+| Keep CDK, Route 53 and the OIDC role | Infrastructure stays as code |
+| Own ACM certificate instead of the Amplify-managed one | It validates through Hostinger before the cutover, so the domain serves at once |
+| Stay on the AWS Free plan for now | Farid upgrades before it expires; an expired Free plan closes the account |
+
+Open for later PRs:
+
+- PR 2: per-route HTML, trailing-slash redirects and the 404 status are Amplify rewrite rules, not a CloudFront Function.
+- PR 3: an Amplify rewrite can proxy `/api/*` to API Gateway but cannot add a secret header, so direct access to the API needs a different protection.
+
 ## Planned (details land with each PR)
 
 | Decision | Why |
