@@ -1,5 +1,6 @@
 import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
+import * as budgets from "aws-cdk-lib/aws-budgets";
 import * as acm from "aws-cdk-lib/aws-certificatemanager";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
@@ -13,6 +14,7 @@ export interface PortfolioSiteStackProps extends cdk.StackProps {
   domainName: string;
   githubRepo: string; // "owner/repo"
   githubBranch: string;
+  budgetAlertEmail: string;
   existingGithubOidcProviderArn?: string;
 }
 
@@ -65,9 +67,11 @@ export class PortfolioSiteStack extends cdk.Stack {
 
     const headers = new cloudfront.ResponseHeadersPolicy(this, "SecurityHeaders", {
       securityHeadersBehavior: {
+        // Short on purpose so a bad cutover is not cached by browsers.
+        // Raise to days(365) once sayagos.tech is verified on CloudFront.
         strictTransportSecurity: {
-          accessControlMaxAge: cdk.Duration.days(365),
-          includeSubdomains: true,
+          accessControlMaxAge: cdk.Duration.days(1),
+          includeSubdomains: false,
           override: true,
         },
         contentTypeOptions: { override: true },
@@ -124,6 +128,24 @@ export class PortfolioSiteStack extends cdk.Stack {
       new route53.ARecord(this, `${label}A`, { zone, recordName, target: alias });
       new route53.AaaaRecord(this, `${label}AAAA`, { zone, recordName, target: alias });
     }
+
+    // Email alert when the account's monthly cost (actual or forecast) passes 5 USD.
+    new budgets.CfnBudget(this, "MonthlyBudget", {
+      budget: {
+        budgetType: "COST",
+        timeUnit: "MONTHLY",
+        budgetLimit: { amount: 5, unit: "USD" },
+      },
+      notificationsWithSubscribers: ["ACTUAL", "FORECASTED"].map((notificationType) => ({
+        notification: {
+          notificationType,
+          comparisonOperator: "GREATER_THAN",
+          threshold: 100,
+          thresholdType: "PERCENTAGE",
+        },
+        subscribers: [{ subscriptionType: "EMAIL", address: props.budgetAlertEmail }],
+      })),
+    });
 
     // GitHub Actions deploy role (OIDC, main branch only).
     const oidcHost = "token.actions.githubusercontent.com";

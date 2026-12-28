@@ -9,7 +9,7 @@ Hosting: AWS S3 + CloudFront + Route 53, defined with AWS CDK (`infra/`), deploy
 
 ## Setup
 
-Requires Node ≥ 20 and pnpm (`corepack enable` or `npm i -g pnpm`).
+Requires Node ≥ 22 (CI uses the version in `.nvmrc`) and pnpm (`npm i -g pnpm`).
 
 ```bash
 pnpm install
@@ -24,7 +24,6 @@ pnpm dev                     # http://localhost:5173
 | `pnpm preview` | serve `dist/` |
 | `pnpm lint` | ESLint |
 | `pnpm test` | Vitest |
-| `pnpm sync-blog` | copy notes from Obsidian into `src/content/blog` |
 
 ## Environment variables
 
@@ -39,7 +38,7 @@ pnpm dev                     # http://localhost:5173
 - All copy is in `src/content/site.en.js` and `site.es.js` (same shape, enforced by tests). Services copy: `services.{en,es}.js`.
 - CV PDFs: `public/cv/farid-sayago-cv-{en,es}.pdf` (served `no-cache`).
 - Theme: `public/theme-init.js` + `src/lib/theme.js`; see [docs/architecture.md](docs/architecture.md).
-- Blog: add `src/content/blog/<slug>.md` with frontmatter `title`, `description`, `date`, `tags`, `published`, `lang: en|es`, and optional `translationOf: <other-language slug>`.
+- Blog: add `src/content/blog/<slug>.md` with frontmatter `title`, `description`, `date`, `tags`, `published`, `lang: en|es`, and optional `translationOf: <other-language slug>`. A post is public **only** with `published: true`. The repo is public, so never commit private drafts.
 
 ## Feature flags
 
@@ -47,13 +46,13 @@ pnpm dev                     # http://localhost:5173
 
 ## Deploy to AWS
 
-1. One-time, manual: deploy the stack and delegate the domain. See [infra/README.md](infra/README.md).
-2. Add the GitHub secrets/variables listed there.
-3. Push to `main`: `deploy.yml` builds, syncs to S3 and invalidates CloudFront.
+1. One-time, manual: deploy the stack and move the domain. Follow [infra/README.md](infra/README.md) in order.
+2. Push to `main`: `deploy.yml` runs lint, tests, build and `cdk synth`, and only then syncs to S3 and invalidates CloudFront.
 
 ## Docs
 
 - [docs/architecture.md](docs/architecture.md)
+- [docs/decisions.md](docs/decisions.md)
 - [docs/services.md](docs/services.md)
 - [docs/design-reference.md](docs/design-reference.md)
 

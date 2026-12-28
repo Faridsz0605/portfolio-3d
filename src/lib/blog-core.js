@@ -44,7 +44,7 @@ export const buildPosts = (files) =>
         date: data.date || "",
         displayDate: formatDate(data.date, lang),
         tags: normalizeTags(data.tags),
-        published: data.published !== false,
+        published: data.published === true, // opt-in: drafts stay private by default
         readingTime: data.readingTime || readingTime(content, lang),
         content,
       };
