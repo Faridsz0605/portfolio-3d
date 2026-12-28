@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from "react-router";
 import { useLocale } from "../i18n/useLocale";
 import { STORAGE_KEY, localePath, stripLocale } from "../i18n/paths";
 import { getAllPosts, getTranslation } from "../lib/blog";
+import { useHydrated } from "../lib/useHydrated";
 
 const LABEL = { en: "EN", es: "ES" };
 const NAME = { en: "English", es: "Español" };
@@ -11,6 +12,7 @@ const NAME = { en: "English", es: "Español" };
 const useTarget = (to) => {
   const { pathname, search } = useLocation();
   const { slug } = useParams();
+  const hydrated = useHydrated(); // the static HTML has no query string
   const { locale } = useLocale();
 
   const bare = stripLocale(pathname);
@@ -19,7 +21,7 @@ const useTarget = (to) => {
     const alt = post && getTranslation(post, to);
     return alt ? localePath(`/blog/${alt.slug}`, to) : localePath("/blog", to);
   }
-  return `${localePath(bare, to)}${search}`;
+  return `${localePath(bare, to)}${hydrated ? search : ""}`;
 };
 
 const Option = ({ to, current }) => {

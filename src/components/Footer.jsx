@@ -17,7 +17,7 @@ const Footer = () => {
         </div>
         <div className="flex flex-col gap-3 md:items-end">
           <Social className="-ml-3 flex md:ml-0 lg:hidden" />
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted" suppressHydrationWarning>
             © {new Date().getFullYear()} {t.name}. {t.footer.rights}
           </p>
         </div>

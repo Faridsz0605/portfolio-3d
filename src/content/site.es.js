@@ -3,25 +3,30 @@ const site = {
   locale: "es",
   htmlLang: "es",
   ogLocale: "es_CO",
-  siteName: "Farid Sayago — Data Engineer",
+  siteName: "Farid Sayago — AI & Data Engineer",
   name: "Farid Sayago",
-  role: "Data Engineer",
+  role: "AI & Data Engineer",
   seo: {
     home: {
-      title: "Farid Sayago — Data Engineer | Portafolio",
+      title: "Farid Sayago — AI & Data Engineer | Portafolio",
       description:
-        "Farid Sayago es Data Engineer en Bogotá, Colombia. Construye pipelines ETL/ELT, modelos de datos y BI sobre Snowflake, Databricks, Azure y AWS.",
+        "Farid Sayago es AI & Data Engineer en Bogotá, Colombia. Pipelines ETL/ELT, modelos de datos, BI y agentes de IA con límites claros, en Snowflake, Azure y AWS.",
     },
     blog: {
-      title: "Blog — Farid Sayago, Data Engineer",
+      title: "Notas — Farid Sayago, AI & Data Engineer",
       description:
         "Notas sobre ingeniería de datos, MLOps, Python e infraestructura en la nube.",
     },
     services: {
-      title: "Servicios — Farid Sayago, Data Engineer",
+      title: "Servicios de ingeniería de IA y datos — Farid Sayago",
       description:
-        "Aplicaciones a la medida y automatización de procesos: dashboards, APIs de datos, ETL/ELT, reportes automáticos y agentes de IA.",
+        "Agentes de IA y automatización con LLM con límites claros, además de pipelines ETL/ELT, integraciones, APIs de datos y reportería.",
     },
+    about: {
+      title: "Sobre Farid Sayago — AI & Data Engineer",
+      description: "Quién es Farid Sayago: experiencia, servicios, casos, educación, certificaciones y forma de trabajo.",
+    },
+    caseSuffix: "Caso de Farid Sayago",
     notFound: { title: "Página no encontrada — Farid Sayago" },
   },
   a11y: {
@@ -39,14 +44,15 @@ const site = {
     stack: "Stack",
     certifications: "Certificaciones",
     services: "Servicios",
+    about: "Sobre mí",
     blog: "Blog",
     contact: "Contacto",
   },
   hero: {
-    eyebrow: "Data Engineer · Bogotá, Colombia",
-    tagline: "Data Engineer · BI Engineer · Snowflake · Databricks · Azure · AWS",
+    eyebrow: "AI & Data Engineer · Bogotá, Colombia",
+    tagline: "AI & Data Engineer · BI · Snowflake · Databricks · Azure · AWS",
     profile: [
-      "Soy data engineer con más de 2 años construyendo pipelines ETL/ELT, modelos de datos y BI. En Arbex ayudo a migrar bases de datos on-premise de SQL Server a Snowflake con un equipo en India, y trabajamos los sprints en Azure DevOps.",
+      "Soy AI & Data Engineer, con más de 2 años construyendo pipelines ETL/ELT, modelos de datos y BI. En Arbex ayudo a migrar bases de datos on-premise de SQL Server a Snowflake con un equipo en India, y trabajamos los sprints en Azure DevOps.",
       "Muevo datos con Azure Data Factory, Dataflows y Power Query, y los proceso con Python (Pandas, Polars, Dask). He trabajado con más de 24M de registros para varios equipos, sobre todo de BI. Me importan la calidad y el gobierno de datos, y uso agentes de IA a diario. Tengo las certificaciones Microsoft DP-700 y AWS SAA-C03.",
     ],
     ctaWork: "Ver mi trabajo",
@@ -71,6 +77,7 @@ const site = {
       stack: "Stack",
       result: "Resultado",
       view: "Ver repositorio",
+      caseStudy: "Leer el caso",
     },
     projects: [
       {
@@ -83,6 +90,8 @@ const site = {
         stack: ["SQL Server", "Snowflake", "Azure DevOps"],
         result:
           "La migración llegó a producción. Trabajé en ella con equipos en India y gestioné los sprints en Azure DevOps.",
+        role: ["Participé en la migración a producción de las bases de datos on-premise de SQL Server a Snowflake, con equipos en India.", "Desplegué infraestructura de datos a producción y gestioné sprints en Azure DevOps."],
+        decisions: [],
       },
       {
         id: "crm-ingestion",
@@ -100,6 +109,8 @@ const site = {
         stack: ["Power Apps", "Power Automate", "Python", "Azure Data Factory", "Snowflake"],
         result:
           "Los datos de los CRMs se cargan solos y llegan modelados a CMI y BI.",
+        role: ["Automaticé la ingesta de los CRMs internos conectando Power Apps, Power Automate, Python, Snowflake y Azure Data Factory.", "Dejé los datos modelados disponibles para los equipos de CMI y BI."],
+        decisions: [],
       },
       {
         id: "hr-olap",
@@ -111,6 +122,8 @@ const site = {
         stack: ["ETL", "OLAP", "Power BI"],
         result:
           "La reportería es automática y dinámica en 14 países, y se eliminaron más de 40 horas mensuales de trabajo manual.",
+        role: ["Construí reportes automatizados y dashboards de Power BI en tiempo real para Capital Humano: nómina, cumplimiento y analítica laboral.", "Reemplacé la reportería manual con workflows ETL.", "Analicé rotación, retención, nómina y cumplimiento con series de tiempo y patrones de distribución."],
+        decisions: ["Cubos OLAP para la reportería en 14 países, separando la capa transaccional (OLTP) de la analítica (OLAP)."],
       },
       {
         id: "foreign-trade",
@@ -122,6 +135,8 @@ const site = {
         stack: ["Python", "Técnicas de big data"],
         result:
           "Un pipeline ETL funcional sobre todo el conjunto de datos, que alimentó la investigación que coescribí sobre inflación y alimentación en Colombia.",
+        role: ["Diseñé y construí los pipelines de extracción, transformación y carga.", "Trabajé con un equipo multidisciplinario.", "Coescribí una investigación sobre un plan alimenticio y el impacto de la inflación en Colombia, desde el análisis y la ingeniería de datos."],
+        decisions: ["Técnicas de big data y librerías de Python para manejar más de 100 GB."],
       },
     ],
   },
@@ -178,7 +193,7 @@ const site = {
         company: "Universidad Santo Tomás",
         place: "Bucaramanga, Colombia",
         date: "Febrero 2025 – Julio 2026",
-        logo: "/images/logo1.svg",
+        logo: "/images/usta.png",
         points: [
           "Desarrollé soluciones automatizadas para el grupo de investigación.",
           "Trabajé con grandes volúmenes de datos usando técnicas de big data y librerías de Python.",
@@ -200,7 +215,7 @@ const site = {
       { id: "quality", name: "Calidad y gobierno", items: ["Calidad de datos (DQ)", "Gobierno de datos"] },
       { id: "cloud", name: "Cloud y DevOps", items: ["AWS", "Azure", "Azure DevOps", "Docker", "k3s", "Terraform", "GitHub Actions", "CI/CD", "Git"] },
       { id: "bi", name: "BI", items: ["Power BI", "DAX", "Power Apps", "Excel"] },
-      { id: "ai", name: "IA", items: ["Workflows multi-agente", "Claude Code"] },
+      { id: "ai", name: "IA", items: ["Workflows multi-agente", "Claude Code", "Prompt engineering"] },
     ],
   },
   certifications: {
@@ -303,21 +318,35 @@ const site = {
   },
   services: {
     kicker: "Servicios",
-    title: "Aplicaciones y automatización, hechas para mantenerse",
+    title: "Ingeniería de IA y datos, hecha para mantenerse",
     intro:
-      "Dos líneas de trabajo para equipos que necesitan que los datos hagan algo: aplicaciones a la medida y automatización de los procesos manuales que las rodean.",
+      "Dos líneas de trabajo: IA que hace una tarea definida con límites claros, y la ingeniería de datos que la alimenta, igual que a tus reportes.",
     labels: {
+      problem: "Problema",
       deliverables: "Qué recibes",
       stack: "Stack",
       engagement: "Modalidad",
-      cta: "Hablemos",
-      planned: "Planeado",
-    },
-    page: {
-      kicker: "Servicios",
-      title: "Servicios",
+      cta: "Hablemos de esto",
+      cases: "Trabajo relacionado",
+      all: "Detalle de los servicios",
     },
   },
+  about: {
+    kicker: "Sobre mí",
+    title: "Sobre mí",
+    services: "Qué hago",
+    cases: "Casos",
+    experience: "Experiencia",
+  },
+  caseStudy: {
+    back: "← Todos los proyectos",
+    role: "Qué hice",
+    decisions: "Decisiones",
+    services: "Servicios relacionados",
+    posts: "Notas relacionadas",
+    cta: "Hablemos de un problema parecido",
+  },
+  breadcrumbs: { home: "Inicio", label: "Ruta de navegación" },
   contact: {
     kicker: "Contacto",
     title: "Hablemos",
@@ -340,12 +369,12 @@ const site = {
       general: "General",
       role: "Oportunidad laboral",
       collaboration: "Colaboración",
-      "services-apps": "Servicios: aplicaciones",
-      "services-automation": "Servicios: automatización de procesos",
+      "services-ai": "Servicios: ingeniería de IA",
+      "services-data": "Servicios: ingeniería de datos",
     },
   },
   footer: {
-    tagline: "Data Engineer · Bogotá, Colombia",
+    tagline: "AI & Data Engineer · Bogotá, Colombia",
     rights: "Todos los derechos reservados.",
   },
   social: [

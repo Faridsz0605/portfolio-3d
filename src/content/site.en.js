@@ -3,25 +3,30 @@ const site = {
   locale: "en",
   htmlLang: "en",
   ogLocale: "en_US",
-  siteName: "Farid Sayago — Data Engineer",
+  siteName: "Farid Sayago — AI & Data Engineer",
   name: "Farid Sayago",
-  role: "Data Engineer",
+  role: "AI & Data Engineer",
   seo: {
     home: {
-      title: "Farid Sayago — Data Engineer | Portfolio",
+      title: "Farid Sayago — AI & Data Engineer | Portfolio",
       description:
-        "Farid Sayago is a Data Engineer in Bogotá, Colombia. He builds ETL/ELT pipelines, data models and BI on Snowflake, Databricks, Azure and AWS.",
+        "Farid Sayago is an AI & Data Engineer in Bogotá, Colombia. ETL/ELT pipelines, data models, BI and AI agents with clear limits, on Snowflake, Azure and AWS.",
     },
     blog: {
-      title: "Blog — Farid Sayago, Data Engineer",
+      title: "Blog — Farid Sayago, AI & Data Engineer",
       description:
         "Field notes on data engineering, MLOps, Python and cloud infrastructure.",
     },
     services: {
-      title: "Services — Farid Sayago, Data Engineer",
+      title: "AI and data engineering services — Farid Sayago",
       description:
-        "Custom data applications and process automation: dashboards, data APIs, ETL/ELT, automated reporting and AI agents.",
+        "AI agents and LLM automation with clear limits, plus ETL/ELT pipelines, integrations, data APIs and reporting.",
     },
+    about: {
+      title: "About Farid Sayago — AI & Data Engineer",
+      description: "Who Farid Sayago is: experience, services, case studies, education, certifications and how he works.",
+    },
+    caseSuffix: "Case study by Farid Sayago",
     notFound: { title: "Page not found — Farid Sayago" },
   },
   a11y: {
@@ -39,14 +44,15 @@ const site = {
     stack: "Stack",
     certifications: "Certifications",
     services: "Services",
+    about: "About",
     blog: "Blog",
     contact: "Contact",
   },
   hero: {
-    eyebrow: "Data Engineer · Bogotá, Colombia",
-    tagline: "Data Engineer · BI Engineer · Snowflake · Databricks · Azure · AWS",
+    eyebrow: "AI & Data Engineer · Bogotá, Colombia",
+    tagline: "AI & Data Engineer · BI · Snowflake · Databricks · Azure · AWS",
     profile: [
-      "I'm a data engineer with 2+ years building ETL/ELT pipelines, data models and BI. At Arbex I'm helping move on-premise SQL Server databases to Snowflake with a team in India, and we run our sprints in Azure DevOps.",
+      "I'm an AI & data engineer with 2+ years building ETL/ELT pipelines, data models and BI. At Arbex I'm helping move on-premise SQL Server databases to Snowflake with a team in India, and we run our sprints in Azure DevOps.",
       "I use Azure Data Factory, Dataflows and Power Query to move data, and Python (Pandas, Polars, Dask) to process it. I've handled 24M+ records for several teams, mostly BI. I care about data quality and governance, and I work with AI agents day to day. I hold Microsoft DP-700 and AWS SAA-C03.",
     ],
     ctaWork: "See my work",
@@ -71,6 +77,7 @@ const site = {
       stack: "Stack",
       result: "Result",
       view: "View repository",
+      caseStudy: "Read the case study",
     },
     projects: [
       {
@@ -83,6 +90,8 @@ const site = {
         stack: ["SQL Server", "Snowflake", "Azure DevOps"],
         result:
           "The migration reached production. I worked on it with teams in India and managed the sprints in Azure DevOps.",
+        role: ["I took part in the production migration of the on-premise SQL Server databases to Snowflake, working with teams in India.", "I deployed data infrastructure to production and ran sprints in Azure DevOps."],
+        decisions: [],
       },
       {
         id: "crm-ingestion",
@@ -100,6 +109,8 @@ const site = {
         stack: ["Power Apps", "Power Automate", "Python", "Azure Data Factory", "Snowflake"],
         result:
           "CRM data now loads automatically and reaches CMI and BI already modeled.",
+        role: ["I automated the ingestion of the internal CRMs by connecting Power Apps, Power Automate, Python, Snowflake and Azure Data Factory.", "I made the modeled data available to the CMI and BI teams."],
+        decisions: [],
       },
       {
         id: "hr-olap",
@@ -111,6 +122,8 @@ const site = {
         stack: ["ETL", "OLAP", "Power BI"],
         result:
           "Reporting is automated and dynamic across 14 countries, and 40+ hours of manual work per month are gone.",
+        role: ["I built automated reports and real-time Power BI dashboards for Human Resources: payroll, compliance and workforce analytics.", "I replaced manual reporting with ETL workflows.", "I analyzed turnover, retention, payroll and compliance with time series and distribution patterns."],
+        decisions: ["OLAP cubes for reporting across 14 countries, keeping the transactional layer (OLTP) apart from the analytical one (OLAP)."],
       },
       {
         id: "foreign-trade",
@@ -122,6 +135,8 @@ const site = {
         stack: ["Python", "Big data techniques"],
         result:
           "A working ETL pipeline over the whole dataset, which fed the research I co-authored on inflation and diet in Colombia.",
+        role: ["I designed and built the extract, transform and load pipelines.", "I worked with a multidisciplinary team.", "I co-authored research on a dietary plan and the impact of inflation in Colombia, covering both the analysis and the data engineering."],
+        decisions: ["Big data techniques and Python libraries to handle more than 100 GB."],
       },
     ],
   },
@@ -178,7 +193,7 @@ const site = {
         company: "Universidad Santo Tomás",
         place: "Bucaramanga, Colombia",
         date: "February 2025 – July 2026",
-        logo: "/images/logo1.svg",
+        logo: "/images/usta.png",
         points: [
           "I built automated solutions for the research group.",
           "I handled large data volumes with big data techniques and Python libraries.",
@@ -200,7 +215,7 @@ const site = {
       { id: "quality", name: "Quality & governance", items: ["Data quality (DQ)", "Data governance"] },
       { id: "cloud", name: "Cloud & DevOps", items: ["AWS", "Azure", "Azure DevOps", "Docker", "k3s", "Terraform", "GitHub Actions", "CI/CD", "Git"] },
       { id: "bi", name: "BI", items: ["Power BI", "DAX", "Power Apps", "Excel"] },
-      { id: "ai", name: "AI", items: ["Multi-agent workflows", "Claude Code"] },
+      { id: "ai", name: "AI", items: ["Multi-agent workflows", "Claude Code", "Prompt engineering"] },
     ],
   },
   certifications: {
@@ -303,26 +318,40 @@ const site = {
   },
   services: {
     kicker: "Services",
-    title: "Applications and automation, built to be maintained",
+    title: "AI and data engineering, built to be maintained",
     intro:
-      "Two lines of work for teams that need data to do something: custom applications, and automation of the manual processes around them.",
+      "Two lines of work: AI that does a defined job within clear limits, and the data engineering that keeps it, and your reports, fed.",
     labels: {
+      problem: "Problem",
       deliverables: "What you get",
       stack: "Stack",
       engagement: "Engagement",
       cta: "Discuss this",
-      planned: "Planned",
-    },
-    page: {
-      kicker: "Services",
-      title: "Services",
+      cases: "Related work",
+      all: "Service details",
     },
   },
+  about: {
+    kicker: "About",
+    title: "About me",
+    services: "What I do",
+    cases: "Case studies",
+    experience: "Experience",
+  },
+  caseStudy: {
+    back: "← All work",
+    role: "What I did",
+    decisions: "Decisions",
+    services: "Related services",
+    posts: "Related notes",
+    cta: "Talk about a similar problem",
+  },
+  breadcrumbs: { home: "Home", label: "Breadcrumb" },
   contact: {
     kicker: "Contact",
     title: "Let's talk",
     intro:
-      "I'm open to data engineering roles and collaborations. Write to me and I'll reply as soon as I can.",
+      "I'm open to AI and data engineering projects, roles and collaborations. Write to me and I'll reply as soon as I can.",
     form: {
       name: "Your name",
       namePh: "Ada Lovelace",
@@ -340,12 +369,12 @@ const site = {
       general: "General",
       role: "Job opportunity",
       collaboration: "Collaboration",
-      "services-apps": "Services: applications",
-      "services-automation": "Services: process automation",
+      "services-ai": "Services: AI engineering",
+      "services-data": "Services: data engineering",
     },
   },
   footer: {
-    tagline: "Data Engineer · Bogotá, Colombia",
+    tagline: "AI & Data Engineer · Bogotá, Colombia",
     rights: "All rights reserved.",
   },
   social: [

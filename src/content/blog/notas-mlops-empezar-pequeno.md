@@ -4,6 +4,7 @@ description: "Una primera nota práctica sobre cómo construir flujos de machine
 date: "2026-05-01"
 tags: ["MLOps", "Python", "Infraestructura"]
 published: true
+services: ["etl-elt"]
 lang: es
 translationOf: mlops-field-notes
 ---

@@ -1,17 +1,6 @@
-import {
-  buildPosts,
-  filterByLang,
-  findPost,
-  findTranslation,
-} from "./blog-core.js";
+import { posts } from "virtual:posts";
 
-const files = import.meta.glob("../content/blog/*.md", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
-
-const posts = buildPosts(files);
+import { filterByLang, findPost, findTranslation } from "./blog-core.js";
 
 export const getAllPosts = () => posts;
 export const getBlogPosts = (lang) => filterByLang(posts, lang);

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
-import { features } from "../config/features";
 import { useLocale } from "../i18n/useLocale";
 import LanguageSwitch from "./LanguageSwitch";
 import ThemeToggle from "./ThemeToggle";
@@ -18,11 +17,11 @@ const NavBar = () => {
   }, [open]);
 
   const links = [
+    { to: path("/#services"), label: t.nav.services },
     { to: path("/#work"), label: t.nav.work },
     { to: path("/#experience"), label: t.nav.experience },
     { to: path("/#stack"), label: t.nav.stack },
-    { to: path("/#certifications"), label: t.nav.certifications },
-    ...(features.services ? [{ to: path("/#services"), label: t.nav.services }] : []),
+    { to: path("/about"), label: t.nav.about },
     { to: path("/blog"), label: t.nav.blog },
     { to: path("/#contact"), label: t.nav.contact },
   ];

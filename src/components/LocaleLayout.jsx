@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
 import { content } from "../i18n/content";
@@ -8,6 +8,7 @@ import {
   localePath,
   shouldRedirectToSpanish,
 } from "../i18n/paths";
+import { applyHead, getMeta } from "../seo/meta";
 import Footer from "./Footer";
 import NavBar from "./NavBar";
 import Social from "./Social";
@@ -18,9 +19,10 @@ const LocaleLayout = ({ locale }) => {
   const { pathname, search, hash } = useLocation();
   const value = useMemo(() => ({ locale, ...content[locale] }), [locale]);
 
+  // The prerendered HTML already has these; this keeps them right after client navigation.
   useEffect(() => {
-    document.documentElement.lang = value.t.htmlLang;
-  }, [value]);
+    applyHead(getMeta(pathname));
+  }, [pathname]);
 
   // First visit to "/" with a Spanish browser and no saved choice -> /es.
   useEffect(() => {
@@ -53,7 +55,9 @@ const LocaleLayout = ({ locale }) => {
         <span aria-hidden="true" className="mt-4 h-24 w-px bg-ink" />
       </aside>
       <main id="main">
-        <Outlet />
+        <Suspense fallback={<div className="min-h-screen" />}>
+          <Outlet />
+        </Suspense>
       </main>
       <Footer />
     </LocaleContext.Provider>

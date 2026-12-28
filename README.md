@@ -1,6 +1,6 @@
-# Farid Sayago — Data Engineer portfolio
+# Farid Sayago — AI & Data Engineer
 
-Bilingual (EN/ES) portfolio at **[sayagos.tech](https://sayagos.tech)**. Data engineering projects, experience, stack by pipeline layer, certifications, education, a markdown blog, a CV download and a contact form. Dark by default with a light toggle. Services (applications and process automation) are built but hidden behind a feature flag.
+Bilingual (EN/ES) services site and portfolio at **[sayagos.tech](https://sayagos.tech)**: AI and data engineering services, case studies, an about page, a markdown blog, a CV download and a contact form. Every URL is prerendered to HTML. Dark by default with a light toggle.
 
 ## Stack
 
@@ -20,7 +20,7 @@ pnpm dev                     # http://localhost:5173
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | dev server |
-| `pnpm build` | generate `sitemap.xml`, then production build in `dist/` |
+| `pnpm build` | client and server builds, then prerender every URL, sitemap, RSS and `llms*.txt` into `dist/` |
 | `pnpm preview` | serve `dist/` |
 | `pnpm lint` | ESLint |
 | `pnpm test` | Vitest |
@@ -30,19 +30,14 @@ pnpm dev                     # http://localhost:5173
 | Variable | Purpose |
 | --- | --- |
 | `VITE_APP_EMAILJS_SERVICE_ID` / `_TEMPLATE_ID` / `_PUBLIC_KEY` | contact form (EmailJS) |
-| `VITE_FEATURE_SERVICES` | `true` shows Services; default `false` |
 
 ## Content and languages
 
 - URLs: English at `/`, Spanish at `/es`. The language switch keeps the page; first visit from a Spanish browser redirects to `/es` once.
-- All copy is in `src/content/site.en.js` and `site.es.js` (same shape, enforced by tests). Services copy: `services.{en,es}.js`.
+- All copy is in `src/content/site.en.js` and `site.es.js` (same shape, enforced by tests), including case studies (`work.projects`). Services: `services.{en,es}.js`, see [docs/services.md](docs/services.md).
 - CV PDFs: `public/cv/farid-sayago-cv-{en,es}.pdf` (served `no-cache`).
 - Theme: `public/theme-init.js` + `src/lib/theme.js`; see [docs/architecture.md](docs/architecture.md).
-- Blog: add `src/content/blog/<slug>.md` with frontmatter `title`, `description`, `date`, `tags`, `published`, `lang: en|es`, and optional `translationOf: <other-language slug>`. A post is public **only** with `published: true`. The repo is public, so never commit private drafts.
-
-## Feature flags
-
-`VITE_FEATURE_SERVICES` controls the Services section and `/services` page. See [docs/services.md](docs/services.md).
+- Blog: add `src/content/blog/<slug>.md` with frontmatter `title`, `description`, `date`, `tags`, `published`, `lang: en|es`, and optional `translationOf: <other-language slug>` and `services: ["etl-elt"]` (links the post to services and their case studies). A post is public **only** with `published: true`. The repo is public, so never commit private drafts.
 
 ## Deploy to AWS
 

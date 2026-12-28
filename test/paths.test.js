@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   getLocaleFromPath,
-  getRoutePaths,
   localePath,
   shouldRedirectToSpanish,
   stripLocale,
@@ -42,18 +41,8 @@ describe("locale paths", () => {
   });
 
   it("builds contact links", () => {
-    expect(contactHref("es", "services-apps")).toBe("/es?topic=services-apps#contact");
+    expect(contactHref("es", "services-ai")).toBe("/es?topic=services-ai#contact");
     expect(contactHref("en", "role")).toBe("/?topic=role#contact");
-  });
-});
-
-describe("services flag", () => {
-  it("does not register /services when off", () => {
-    expect(getRoutePaths({ services: false })).not.toContain("services");
-    expect(getRoutePaths()).not.toContain("services");
-  });
-  it("registers /services when on", () => {
-    expect(getRoutePaths({ services: true })).toContain("services");
   });
 });
 
