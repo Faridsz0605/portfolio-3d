@@ -1,10 +1,11 @@
-// sitemap.xml, RSS and llms*.txt, generated from the same content as the pages.
+// sitemap.xml, RSS, llms*.txt and the chat agent's public index, generated from the same content as the pages.
 import { loaders } from "virtual:posts";
 
 import { content } from "../i18n/content.js";
 import { LOCALES, localePath } from "../i18n/paths.js";
 import { getBlogPosts } from "../lib/blog.js";
 import { flatServices } from "../lib/services.js";
+import { buildAgentIndex } from "./agent-index.js";
 import { SITE_URL, absoluteUrl, getMeta, getRoutes, rssPath } from "./meta.js";
 
 const xml = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -153,4 +154,5 @@ export const buildFiles = async () => ({
   "es/rss.xml": rss("es"),
   "llms.txt": llms(),
   "llms-full.txt": await llmsFull(),
+  "agent-index.json": await buildAgentIndex(),
 });

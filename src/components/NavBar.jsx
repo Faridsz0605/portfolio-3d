@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { useLocale } from "../i18n/useLocale";
+import { chatEnabled } from "../lib/chatConfig";
 import LanguageSwitch from "./LanguageSwitch";
 import ThemeToggle from "./ThemeToggle";
 
@@ -17,10 +18,11 @@ const NavBar = () => {
   }, [open]);
 
   const links = [
-    { to: path("/#services"), label: t.nav.services },
+    ...(chatEnabled ? [{ to: path("/#hero"), label: t.nav.ask }] : []),
     { to: path("/#work"), label: t.nav.work },
+    { to: path("/#services"), label: t.nav.services },
     { to: path("/#experience"), label: t.nav.experience },
-    { to: path("/#stack"), label: t.nav.stack },
+    ...(chatEnabled ? [] : [{ to: path("/#stack"), label: t.nav.stack }]),
     { to: path("/about"), label: t.nav.about },
     { to: path("/blog"), label: t.nav.blog },
     { to: path("/#contact"), label: t.nav.contact },

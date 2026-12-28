@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+
+import { createHandler, visitorAddress } from "../agent/handler.mjs";
+import { PROVIDERS } from "../agent/providers.mjs";
+import { memoryStore, mockFetch, privateKnowledge } from "../scripts/local-agent.js";
+
+const knowledge = privateKnowledge(new URL("./fixtures/knowledge", import.meta.url).pathname);
+const QUESTION = "What did he build with Snowflake?";
+
+const event = (body, ip = "203.0.113.7") => ({
+  body: typeof body === "string" ? body : JSON.stringify(body),
+  requestContext: { http: { sourceIp: ip } },
+});
+
+/** A handler with every dependency replaceable; `calls` are the provider URLs hit. */
+const setup = ({ mode = () => "ok", config = {}, deps = {}, ...overrides } = {}) => {
+  const calls = [];
+  const logs = [];
+  const send = mockFetch(mode);
+  const handler = createHandler({
+    config: async () => config,
+    knowledge: async () => knowledge,
+    store: memoryStore(),
+    hashKey: async () => "k",
+    providerKey: async () => "key",
+    log: (entry) => logs.push(entry),
+    fetch: (url, init) => (calls.push(url), send(url, init)),
+    ...overrides,
+    ...deps,
+  });
+  const ask = async (message = QUESTION, extra = {}, ip) => {
+    const out = await handler(event({ message, locale: "en", ...extra }, ip));
+    return { code: out.statusCode, ...JSON.parse(out.body) };
+  };
+  return { handler, ask, calls, logs };
+};
+
+describe("chat handler", () => {
+  it("answers with links to the cited sources", async () => {
+    const { ask, calls } = setup();
+    const result = await ask();
+    expect(result).toMatchObject({ code: 200, status: "answered" });
+    expect(result.answer).toMatch(/Snowflake/);
+    expect(result.sources[0].url).toBe("/work/warehouse");
+    expect(calls).toEqual([PROVIDERS.kilo.url]);
+  });
+  it("answers 400 to anything that is not a question", async () => {
+    const { handler } = setup();
+    for (const body of ["", "not json", "[]", { locale: "en" }, "x".repeat(9000)]) {
+      expect((await handler(event(body))).statusCode).toBe(400);
+    }
+  });
+  it("calls no model for blocked or uncovered questions", async () => {
+    const { ask, calls } = setup();
+    expect(await ask("What is his salary?")).toMatchObject({ status: "blocked", answer: expect.stringMatching(/discuss/) });
+    expect((await ask("my mail is ana@example.org")).answer).toMatch(/didn't send/);
+    expect((await ask("Who won the world cup?")).status).toBe("unknown");
+    expect(calls).toEqual([]);
+  });
+
+  it.each(["quota", "badjson", "slow"])("tries the next provider after: %s", async (kind) => {
+    const { ask, calls } = setup({
+      mode: (url) => (url === PROVIDERS.kilo.url ? kind : "ok"),
+      config: { timeoutMs: 30 },
+    });
+    expect((await ask()).status).toBe("answered");
+    expect(calls).toEqual([PROVIDERS.kilo.url, PROVIDERS.groq.url]);
+  });
+  it.each(["quota", "badjson", "slow"])("gives a fixed answer when all providers fail: %s", async (kind) => {
+    const { ask, calls } = setup({ mode: () => kind, config: { timeoutMs: 20 } });
+    const result = await ask();
+    expect(result).toMatchObject({ code: 200, status: "fallback" });
+    expect(result.sources.map((s) => s.url)).toEqual(["/services", "/about", "/#contact"]);
+    expect(calls).toHaveLength(3);
+  });
+  it("does not show an invented reply, nor shop for one that passes", async () => {
+    const { ask, calls } = setup({ mode: () => "invent" });
+    const result = await ask();
+    expect(result.status).toBe("unknown");
+    expect(result.answer).not.toMatch(/Globex|37/);
+    expect(calls).toHaveLength(1);
+  });
+  it("skips providers without a key and never uses a trial-only one", async () => {
+    const { ask, calls } = setup({
+      config: { providers: ["nvidia", "kilo", "groq"] },
+      providerKey: async (name) => (name === "kilo" ? null : "key"),
+    });
+    expect((await ask()).status).toBe("answered");
+    expect(calls).toEqual([PROVIDERS.groq.url]);
+  });
+
+  it("can be switched off from the configuration", async () => {
+    const { ask, calls } = setup({ config: { enabled: false } });
+    expect(await ask()).toMatchObject({ code: 200, status: "fallback" });
+    expect(calls).toEqual([]);
+  });
+  it.each([
+    ["config", { config: async () => { throw new Error("ssm"); } }],
+    ["knowledge", { knowledge: async () => { throw new Error("s3"); } }],
+    ["limits", { store: { hit: async () => { throw new Error("dynamo"); } } }],
+    ["hash key", { hashKey: async () => { throw new Error("missing"); } }],
+  ])("fails closed with 503 when %s breaks", async (_, deps) => {
+    const { ask, calls } = setup({ deps });
+    expect(await ask()).toMatchObject({ code: 503, status: "fallback" });
+    expect(calls).toEqual([]);
+  });
+
+  it("limits each visitor without spending everyone's quota", async () => {
+    const { ask } = setup({ config: { limits: { perIpPerDay: 2, totalPerDay: 3 } } });
+    const codes = [];
+    for (let i = 0; i < 5; i++) codes.push((await ask(QUESTION, {}, "198.51.100.1")).code);
+    expect(codes).toEqual([200, 200, 429, 429, 429]);
+    expect((await ask(QUESTION, {}, "198.51.100.2")).code).toBe(200);
+    expect((await ask(QUESTION, {}, "198.51.100.3")).code).toBe(429); // global limit
+  });
+  it("counts an IPv6 /64 as one visitor", () => {
+    expect(visitorAddress("2001:db8:1:2:aaaa::1")).toBe(visitorAddress("2001:db8:1:2::9"));
+    expect(visitorAddress("2001:db8::1")).toBe("2001:db8:0:0");
+    expect(visitorAddress("192.0.2.1")).toBe("192.0.2.1");
+  });
+  it("logs neither the message nor the address", async () => {
+    const { ask, logs } = setup({ mode: () => "quota" });
+    await ask("Tell me about Snowflake zebra", {}, "198.51.100.9");
+    await ask("salary zebra", {}, "198.51.100.9");
+    expect(JSON.stringify(logs)).not.toMatch(/zebra|198\.51|Snowflake/);
+  });
+});

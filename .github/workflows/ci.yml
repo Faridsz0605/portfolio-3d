@@ -17,10 +17,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: Private knowledge must never be committed
+        run: test -z "$(git ls-files knowledge)"
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+        env:
+          # Any URL: it makes the build render the chat and everything that comes with it.
+          VITE_CHAT_API_URL: https://chat.test/api/chat
       - name: CDK synth (validation only, nothing is deployed)
         working-directory: infra
         run: pnpm exec cdk synth --quiet

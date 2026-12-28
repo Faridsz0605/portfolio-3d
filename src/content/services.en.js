@@ -1,7 +1,30 @@
+import { chatEnabled } from "../lib/chatConfig.js";
+
 // Services offered. Both languages share ids, stack, engagement, topic and cases (tests enforce it).
 // Only list technologies that appear in the CV stack (`site.*.js` → stack).
 const services = {
   lines: [
+    ...(chatEnabled
+      ? [
+          {
+            id: "ai",
+            title: "AI Engineering",
+            summary: "Agents that answer from your own information, and say so when they don't know.",
+            services: [
+              {
+                id: "ai-agents",
+                title: "AI agents with limits and evaluation",
+                problem: "People keep asking the same questions, and the answers are spread across pages and documents.",
+                deliverables: ["An agent that answers from your content and links its sources", "Input and output guardrails", "An evaluation set to run before changes ship"],
+                stack: ["Prompt engineering", "AWS"],
+                engagement: "project",
+                topic: "services-ai",
+                cases: ["portfolio-agent"],
+              },
+            ],
+          },
+        ]
+      : []),
     {
       id: "data",
       title: "Data Engineering",

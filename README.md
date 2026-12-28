@@ -1,11 +1,11 @@
 # Farid Sayago — AI & Data Engineer
 
-Bilingual (EN/ES) services site and portfolio at **[sayagos.tech](https://sayagos.tech)**: data engineering services, case studies, an about page, a markdown blog, a CV download and a contact form. Every URL is prerendered to HTML. Dark by default with a light toggle.
+Bilingual (EN/ES) services site and portfolio at **[sayagos.tech](https://sayagos.tech)**: AI and data engineering services, case studies, an about page, a markdown blog, a CV download, a contact form and a chat that answers from the portfolio and cites its sources. Every URL is prerendered to HTML. Dark by default with a light toggle.
 
 ## Stack
 
 React 19 · Vite 6 · Tailwind CSS 4 · react-router 7 · EmailJS · Vitest · pnpm.
-Hosting: AWS Amplify Hosting + Route 53, defined with AWS CDK (`infra/`), published by GitHub Actions on every push to `main`.
+Hosting: AWS Amplify Hosting + Route 53. Chat: API Gateway, Lambda, DynamoDB, S3 and free LLM providers. All defined with AWS CDK (`infra/`); the site is published by GitHub Actions on every push to `main`.
 
 ## Setup
 
@@ -24,12 +24,16 @@ pnpm dev                     # http://localhost:5173
 | `pnpm preview` | serve `dist/` |
 | `pnpm lint` | ESLint |
 | `pnpm test` | Vitest |
+| `pnpm dev:api` | chat API on localhost with a mock model |
+| `pnpm kb:eval` | run the private evals in `knowledge/` |
+| `pnpm kb:push` | validate and upload `knowledge/` (needs approval flags) |
 
 ## Environment variables
 
 | Variable | Purpose |
 | --- | --- |
 | `VITE_APP_EMAILJS_SERVICE_ID` / `_TEMPLATE_ID` / `_PUBLIC_KEY` | contact form (EmailJS) |
+| `VITE_CHAT_API_URL` | chat endpoint; empty builds the site without the chat. In CI it comes from the GitHub variable `CHAT_API_URL` |
 
 ## Content and languages
 
@@ -43,10 +47,13 @@ pnpm dev                     # http://localhost:5173
 
 1. One-time, manual: deploy the stack and move the domain. Follow [infra/README.md](infra/README.md) in order.
 2. Push to `main`: `deploy.yml` runs lint, tests, build and `cdk synth`, and only then uploads `dist/` to Amplify (`scripts/deploy-amplify.sh`).
+3. Chat agent, first time: follow [docs/agent.md](docs/agent.md#first-deploy).
 
 ## Docs
 
 - [docs/architecture.md](docs/architecture.md)
+- [docs/agent.md](docs/agent.md)
+- [docs/llm-providers.md](docs/llm-providers.md)
 - [docs/decisions.md](docs/decisions.md)
 - [docs/services.md](docs/services.md)
 - [docs/design-reference.md](docs/design-reference.md)

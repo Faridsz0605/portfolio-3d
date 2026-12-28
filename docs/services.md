@@ -4,6 +4,7 @@ Shown on the home page and at `/services` (and `/es/…`). No prices. A service 
 
 | Line | Services (`id`) |
 | --- | --- |
+| AI Engineering | `ai-agents` (only when the build has the chat) |
 | Data Engineering | `etl-elt`, `integrations`, `auto-reports` |
 
 ## Model

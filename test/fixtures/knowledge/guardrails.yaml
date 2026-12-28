@@ -1,0 +1,14 @@
+# Synthetic set for tests. The real one lives in knowledge/ (git-ignored).
+names: [Globex, "Project Umbrella"]
+topics:
+  - id: money
+    keywords: [salary, salaries, how much does he earn, salario, sueldo, cuanto gana]
+    answer:
+      en: Pay is something to discuss with him directly.
+      es: El salario se habla directamente con él.
+  - id: private-life
+    keywords: [family, girlfriend, wife, married, age, how old, familia, novia, esposa, casado, edad, cuantos anos tiene]
+  - id: beliefs
+    keywords: [religion, god, politics, election, vote, religión, dios, política, elecciones, voto]
+  - id: whereabouts
+    keywords: [home address, where does he live, phone number, direccion, donde vive, telefono]

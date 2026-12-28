@@ -33,3 +33,6 @@ CLAUDE.md
 
 # Screenshots / reference captures
 screenshots/
+
+# Private agent knowledge (docs/agent.md). Never commit it.
+/knowledge/

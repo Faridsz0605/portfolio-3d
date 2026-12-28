@@ -2,12 +2,12 @@ import { useRef, useState } from "react";
 import { useLocation } from "react-router";
 
 import { useLocale } from "../i18n/useLocale";
+import { flatServices } from "../lib/services";
 import { useHydrated } from "../lib/useHydrated";
 
-const TOPICS = ["general", "role", "collaboration", "services-data"];
-
 const Contact = () => {
-  const { t } = useLocale();
+  const { t, services } = useLocale();
+  const TOPICS = ["general", "role", "collaboration", ...new Set(flatServices(services).map((s) => s.topic))];
   const { search } = useLocation();
   const c = t.contact;
   const formRef = useRef(null);

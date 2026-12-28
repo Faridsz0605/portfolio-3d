@@ -21,5 +21,7 @@ export default defineConfig(({ isSsrBuild }) => ({
   },
   test: {
     include: ["test/**/*.test.js"],
+    // The chat, its case study and its service exist only when an API is configured.
+    env: { VITE_CHAT_API_URL: "https://chat.test/api/chat" },
   },
 }));

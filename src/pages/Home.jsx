@@ -1,8 +1,6 @@
-import Approach from "../sections/Approach";
 import BlogPreview from "../sections/BlogPreview";
-import Certifications from "../sections/Certifications";
 import Contact from "../sections/Contact";
-import Education from "../sections/Education";
+import Credentials from "../sections/Credentials";
 import Experience from "../sections/Experience";
 import Hero from "../sections/Hero";
 import Metrics from "../sections/Metrics";
@@ -10,17 +8,16 @@ import ServicesSection from "../sections/ServicesSection";
 import Stack from "../sections/Stack";
 import Work from "../sections/Work";
 
+// Ask first, then the proof behind the answers, then what is offered.
 const Home = () => (
   <>
     <Hero />
-    <ServicesSection compact />
     <Metrics />
     <Work />
+    <ServicesSection compact />
     <Experience />
     <Stack />
-    <Certifications />
-    <Education />
-    <Approach />
+    <Credentials />
     <BlogPreview />
     <Contact />
   </>

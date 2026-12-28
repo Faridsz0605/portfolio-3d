@@ -6,6 +6,8 @@ import * as iam from "aws-cdk-lib/aws-iam";
 import * as route53 from "aws-cdk-lib/aws-route53";
 import { Construct } from "constructs";
 
+import { PortfolioAgent } from "./portfolio-agent";
+
 export interface PortfolioSiteStackProps extends cdk.StackProps {
   domainName: string;
   githubRepo: string; // "owner/repo"
@@ -14,13 +16,13 @@ export interface PortfolioSiteStackProps extends cdk.StackProps {
   existingGithubOidcProviderArn?: string;
 }
 
-const CSP = [
+const csp = (chatOrigin: string) => [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
-  "connect-src 'self' https://api.emailjs.com",
+  `connect-src 'self' https://api.emailjs.com ${chatOrigin}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -30,7 +32,7 @@ const CSP = [
 const header = (key: string, value: string) => ({ key, value });
 
 // Amplify reads this as YAML; JSON is valid YAML and needs no hand-made quoting.
-const CUSTOM_HEADERS = JSON.stringify({
+const customHeaders = (chatOrigin: string) => JSON.stringify({
   customHeaders: [
     {
       pattern: "**/*",
@@ -42,7 +44,7 @@ const CUSTOM_HEADERS = JSON.stringify({
         header("X-Frame-Options", "SAMEORIGIN"),
         header("Referrer-Policy", "strict-origin-when-cross-origin"),
         header("Permissions-Policy", "camera=(), microphone=(), geolocation=()"),
-        header("Content-Security-Policy", CSP),
+        header("Content-Security-Policy", csp(chatOrigin)),
       ],
     },
     {
@@ -68,12 +70,14 @@ export class PortfolioSiteStack extends cdk.Stack {
       validation: acm.CertificateValidation.fromDns(zone),
     });
 
+    const agent = new PortfolioAgent(this, "Agent", { siteUrl: `https://${domainName}` });
+
     // Amplify Hosting without a Git connection: GitHub Actions uploads the built
     // site, so nothing is published unless CI passed.
     const site = new amplify.CfnApp(this, "Site", {
       name: domainName,
       platform: "WEB",
-      customHeaders: CUSTOM_HEADERS,
+      customHeaders: customHeaders(agent.origin),
       customRules: [
         { source: `https://www.${domainName}`, target: `https://${domainName}`, status: "301" },
         // Amplify serves /about from about.html on its own. These apply only when

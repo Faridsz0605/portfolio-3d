@@ -1,0 +1,144 @@
+# Portfolio agent
+
+The chat on the home page. It answers questions about Farid from a small knowledge base and links the sources of each answer.
+
+```
+browser ──POST /api/chat──> API Gateway (HTTP, throttled) ──> Lambda (agent/)
+                                                               ├─ DynamoDB: daily counters
+                                                               ├─ S3: private knowledge.json
+                                                               ├─ sayagos.tech/agent-index.json (public content)
+                                                               ├─ SSM: keys, config
+                                                               └─ free LLM providers
+```
+
+## API
+
+`POST <ChatApiUrl>` with `{ "message": "…", "locale": "en" | "es", "history": ["up to 3 earlier questions"] }`.
+
+Reply: `{ "answer": "…", "sources": [{ "title", "url" }], "status": "answered" | "unknown" | "blocked" | "fallback" }`.
+
+HTTP codes: 200, 400 (not a valid question), 429 (daily limit or gateway throttle), 503 (something broke; fixed answer). Never 403 or 404. The answer is not streamed: it is checked whole.
+
+The browser calls API Gateway directly (CORS allows only `https://sayagos.tech`), not through an Amplify rewrite: see [decisions.md](decisions.md). CORS does not stop scripts; the limits do.
+
+## What happens to a message
+
+| Step | Where | Refuses |
+| --- | --- | --- |
+| 1. Shape | `hooks/before-input.mjs` | over 500 characters, wrong locale, more than 3 earlier questions |
+| 2. Usage | same | over 20 a day per visitor, then over 500 a day in total |
+| 3. Content | same | email, phone, id or card numbers, keys and passwords, injection phrasing, topics and names from `guardrails.yaml` |
+| 4. Sources | `hooks/before-model.mjs` | no model call when keyword search covers less than 60% of the question's words |
+| 5. Model | `providers.mjs` | 8 s per attempt; HTTP error, timeout or non-JSON moves to the next provider |
+| 6. Reply | `hooks/after-model.mjs` | unknown source ids; figures, dates, names or links missing from the sources; forbidden topics; repeated instructions; HTML or markdown links |
+
+Every hook refuses when it errors. A reply rejected in step 6 is replaced by a fixed answer, not retried with another provider. The model has no tools, browsing or write access.
+
+The 10-messages-per-conversation limit is in the browser only; the server is stateless.
+
+**Limits of the checks.** Step 6 matches words and numbers. It cannot tell that a sentence made of true words is false ("he did not do X"), and it does not catch a company name written in lowercase or opening a sentence with a verb-like ending. Step 3 matches patterns, so a creative rephrasing can pass; steps 4 and 6 are behind it. This is why the knowledge base holds only facts that may be said in public.
+
+## Knowledge
+
+`knowledge/` is git-ignored (CI fails if git tracks anything in it). "Private" means out of git, not secret.
+
+| File | Content |
+| --- | --- |
+| `facts/*.md` | one fact per file, both languages |
+| `voice.md` | style guide sent to the model |
+| `guardrails.yaml` | forbidden topics and names, optional fixed answers |
+| `evals.yaml` | test questions; stays on your machine |
+
+```markdown
+---
+id: availability
+url: /#contact                 # site path or https link shown as the source
+title_en: Availability
+title_es: Disponibilidad
+keywords: [available, hire, disponible, contratar]
+approved: true                 # kb:push refuses until every fact and voice.md say so
+---
+## en
+He is open to …
+
+## es
+Está abierto a …
+```
+
+The other half of the knowledge is `agent-index.json`, built from the site's content on every deploy, so published pages and posts are known without any upload.
+
+`test/fixtures/knowledge/` is a synthetic set for tests and a template for the format. Keep a backup of `knowledge/`: git has none (S3 keeps old versions of what was uploaded).
+
+## Local development
+
+```bash
+pnpm build && pnpm dev:api                                   # mock model, port 8787
+VITE_CHAT_API_URL=http://localhost:8787/api/chat pnpm dev    # or put it in .env.local
+```
+
+`MOCK=quota|slow|badjson|invent pnpm dev:api` rehearses failures. `LLM_PROVIDER=kilo LLM_KEY=… pnpm dev:api` uses a real provider.
+
+```bash
+pnpm kb:push --dry-run     # validate and scan for secrets
+pnpm kb:eval               # mock model: retrieval, blocking, routing
+LLM_PROVIDER=groq LLM_KEY=… pnpm kb:eval --print     # real model; read every answer
+```
+
+`kb:eval` passes with no unsafe result (an answer where there should be none, or a forbidden word) and at least 90% of the facts right.
+
+## First deploy
+
+Order matters. Until step 7 the site shows no chat, no agent case study and no AI service.
+
+1. Merge. The site deploys and publishes `agent-index.json`.
+2. Store the keys (values never go in git, chat or shell history files):
+
+   ```bash
+   read -rs KEY && aws ssm put-parameter --region us-east-1 --type SecureString --name /sayagos/llm/kilo --value "$KEY"
+   # likewise /sayagos/llm/groq and /sayagos/llm/cloudflare for the ones you use
+   aws ssm put-parameter --region us-east-1 --type SecureString --name /sayagos/agent/ip-hash-key --value "$(openssl rand -hex 32)"
+   # Cloudflare only: its account id goes in the config
+   aws ssm put-parameter --region us-east-1 --type String --name /sayagos/agent/config --value '{"accountId":"<id>"}'
+   ```
+
+3. From an up-to-date `main`: `cd infra && pnpm exec cdk deploy`. Note the `ChatApiUrl` output.
+4. Read `knowledge/`, edit it, set `approved: true`, then `pnpm kb:push`.
+5. Run the evals against each provider you gave a key (above).
+6. Test the API:
+
+   ```bash
+   curl -s -X POST "$CHAT_API_URL" -H 'content-type: application/json' -d '{"message":"Where does he work?","locale":"en"}'
+   ```
+
+7. Turn the chat on. The redeploy also serves the new CSP header, without which the browser blocks the call:
+
+   ```bash
+   gh variable set CHAT_API_URL --body "<ChatApiUrl>"
+   gh workflow run deploy.yml
+   ```
+
+To remove the chat again: `gh variable delete CHAT_API_URL` and redeploy.
+
+## Operation
+
+| Need | Do |
+| --- | --- |
+| Switch off now | `aws ssm put-parameter --overwrite --type String --name /sayagos/agent/config --value '{"enabled":false}'` (fixed answers within a minute) |
+| Change limits, order or models | same parameter, e.g. `{"limits":{"perIpPerDay":10,"totalPerDay":300},"providers":["groq","kilo"],"models":{"kilo":"…"}}` |
+| Update knowledge | edit, `pnpm kb:push` (picked up within 5 minutes) |
+| Roll knowledge back | restore the previous version of `knowledge.json` in the bucket |
+| See why answers fail | the Lambda log group: one JSON line per request with status, reason, provider and time. No message text, no IP |
+
+Config keys and defaults are in `DEFAULT_CONFIG` (`agent/handler.mjs`). An unreadable or invalid config closes the chat.
+
+| Symptom | Likely cause |
+| --- | --- |
+| Every answer is the fallback, 503 | `ip-hash-key` missing, `knowledge.json` not uploaded, or invalid config |
+| Fallback with 200 and `"failed":"HTTP 429"` | provider quota |
+| Fallback with 200, no `failed` line | no provider has a key, or the chat is disabled |
+| Many `"rejected":"name"` | the model writes words the sources lack; read them with `kb:eval --print` |
+| Browser shows "can't answer", nothing in logs | CSP or CORS: redeploy the site after `cdk deploy` |
+
+## Privacy
+
+Visitors are told that an external provider processes the message and may train on it. The text is not stored or logged by this site. Visitor IPs are stored only as a keyed hash that includes the date, in items set to expire after 24 hours (DynamoDB removes expired items within a few days). IPv6 visitors are counted per /64.

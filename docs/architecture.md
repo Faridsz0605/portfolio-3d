@@ -1,6 +1,6 @@
 # Architecture
 
-React 19 app (Vite 6, Tailwind 4), prerendered to static HTML and hydrated in the browser, on AWS Amplify Hosting. Dark by default, with a light toggle.
+React 19 app (Vite 6, Tailwind 4), prerendered to static HTML and hydrated in the browser, on AWS Amplify Hosting. A chat on the home page is answered by a small serverless agent ([agent.md](agent.md)). Dark by default, with a light toggle.
 
 ## Source layout
 
@@ -8,14 +8,16 @@ React 19 app (Vite 6, Tailwind 4), prerendered to static HTML and hydrated in th
 src/
   content/        site.{en,es}.js, services.{en,es}.js, blog/*.md   ← all copy lives here
   i18n/           paths.js (pure locale/route helpers), content.js, context + useLocale
-  seo/            meta.js (routes, head tags, JSON-LD), feeds.js (sitemap, RSS, llms*.txt)
-  lib/            posts, post bodies, services lookups, contactHref, theme, useReveal, useHydrated
+  seo/            meta.js (routes, head tags, JSON-LD), feeds.js (sitemap, RSS, llms*.txt), agent-index.js
+  lib/            posts, post bodies, services lookups, contactHref, theme, chat config/store/client, hooks
   components/     NavBar, Footer, LanguageSwitch, ThemeToggle, Social, LocaleLayout, Markdown
-  sections/       home sections (ServicesSection is also the /services page)
+  sections/       home sections (ServicesSection is also the /services page); Ask = the chat
   pages/          Home, About, Services, CaseStudy, BlogIndex, BlogPost, NotFound
   main.jsx        browser entry (hydrate) · entry-server.jsx: build-time render
   routes.js       lazy pages, preloaded before render
-scripts/          vite-posts.js, prerender.js, deploy-amplify.sh
+agent/            the chat Lambda: handler, guardrail hooks, search, providers (no dependencies)
+knowledge/        private agent knowledge (git-ignored)
+scripts/          vite-posts.js, prerender.js, deploy-amplify.sh, kb-*.js, dev-api.js
 public/           theme-init.js, robots.txt, cv/*.pdf, images
 test/             Vitest
 infra/            AWS CDK (TypeScript)
@@ -23,7 +25,16 @@ infra/            AWS CDK (TypeScript)
 
 ## Home sections
 
-Hero → Services (`#services`) → Metrics → Work (`#work`) → Experience (`#experience`) → Stack (`#stack`) → Certifications → Education → Approach → Blog preview → Contact (`#contact`) → Footer.
+Ask first, then the proof behind the answers, then what is offered:
+
+Hero with chat (`#hero`) → Metrics → Work (`#work`) → Services (`#services`) → Experience (`#experience`, one disclosure per role) → Stack (`#stack`) → Certifications and education (`#certifications`, `#education`) → Blog preview → Contact (`#contact`) → Footer. "How I work" is on `/about`.
+
+## Chat in the page
+
+- `VITE_CHAT_API_URL` decides everything at build time (`src/lib/chatConfig.js`). Without it there is no composer, the hero shows the name, and neither the agent case study nor the AI service exists.
+- Suggested questions are links to the page that answers them until JavaScript runs, then buttons.
+- The transcript and fetch code load on the first question. The conversation is kept in memory per language.
+- The transcript box has a fixed height once open, so a late answer does not shift the page.
 
 Facts (roles, dates, certifications, metrics) come from the CV; service stacks may only name technologies in the CV stack (tested).
 
@@ -56,14 +67,16 @@ Markdown in `src/content/blog/`. Frontmatter: `title`, `description`, `date`, `t
 
 ## Performance
 
-Fonts are self-hosted (`@fontsource-variable`) and preloaded; secondary pages, post bodies and EmailJS load on demand.
+Fonts are self-hosted (`@fontsource-variable`) and preloaded; secondary pages, post bodies, the chat transcript and EmailJS load on demand. Display type pins `opsz` 28: the automatic optical size made hairlines disappear.
 
 ## CI/CD
 
-- `ci.yml` (PRs, and called by `deploy.yml`): install (frozen lockfile), lint, test, build, `cdk synth`. Node version comes from `.nvmrc`.
+- `ci.yml` (PRs, and called by `deploy.yml`): check that git tracks nothing in `knowledge/`, install (frozen lockfile), lint, test, build with the chat enabled, `cdk synth`. Node version comes from `.nvmrc`.
 - `deploy.yml` (push to `main`, manual): runs `ci.yml` first, then build → OIDC role → `scripts/deploy-amplify.sh` (zip `dist/`, Amplify deployment without Git, wait for the result). Amplify clears its own cache on each deployment. `concurrency: deploy-prod` queues deploys and never cancels a running one.
 - Infrastructure is not deployed from CI. See `infra/README.md`.
 
 ## Infrastructure
 
 Route 53 → Amplify Hosting app, branch `main`, custom domain with our own ACM certificate. Amplify serves `/about` from `about.html`; its rules handle the `www` redirect and the two 404 pages; security and cache headers are set on the app. GitHub Actions assumes a role through OIDC that can only create deployments on that branch. The stack has termination protection and a 5 USD monthly budget alert.
+
+The agent (`infra/lib/portfolio-agent.ts`): HTTP API with throttling → Lambda (Node 24, arm64) → DynamoDB counters with TTL, a private versioned S3 bucket, SSM parameters. The CSP allows the API's origin in `connect-src`.
