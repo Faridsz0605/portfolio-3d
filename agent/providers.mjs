@@ -10,7 +10,7 @@ export const PROVIDERS = {
     url: "https://openrouter.ai/api/v1/chat/completions",
     model: "particle-ai/particle-1:free",
     // OpenRouter itself tries these when the model above fails.
-    extra: { models: ["z-ai/glm-5.3:free"], response_format: { type: "json_object" } },
+    extra: { models: ["z-ai/glm-5.3:free"], reasoning: { effort: "low" }, response_format: { type: "json_object" } },
     production: true,
   },
   // Trial terms forbid production use: local development only.
