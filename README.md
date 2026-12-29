@@ -10,7 +10,7 @@ The site presents Farid's work and lets visitors ask about it. A small AI agent 
 
 1. **Publish the site.** A push to `main` runs lint, tests and builds in GitHub Actions. If they pass, the static site goes to AWS Amplify Hosting through a short-lived IAM role, so GitHub stores no AWS keys.
 2. **Load what the agent knows.** Each deploy turns the site's own content into `agent-index.json`. Extra facts live in a private folder outside git, and Farid uploads them to S3 after approving them.
-3. **Answer a question.** The browser calls API Gateway, which runs a Lambda. It checks the question and the daily limits, finds the matching facts, and sends them to a free LLM API: Groq, then Cloudflare, then Kilo if the previous one fails. The reply is checked against those facts before the visitor sees it.
+3. **Answer a question.** The browser calls API Gateway, which runs a Lambda. It checks the question and the daily limits, finds the matching facts, and sends them to a free LLM API: Cloudflare Workers AI, or OpenRouter if that fails. The reply is checked against those facts before the visitor sees it.
 
 The diagram's source is [architecture.excalidraw](docs/diagrams/architecture.excalidraw); open it at [excalidraw.com](https://excalidraw.com) and export the SVG again after editing. Details: [docs/agent.md](docs/agent.md), [docs/architecture.md](docs/architecture.md).
 
@@ -20,7 +20,7 @@ The diagram's source is [architecture.excalidraw](docs/diagrams/architecture.exc
 | --- | --- |
 | Site, services, case studies, deploys | live |
 | Chat agent | code merged; the site shows no chat until the [first deploy](docs/agent.md#first-deploy) steps are done |
-| Weekly blog, approved by Farid | next |
+| Weekly blog, approved by Farid | flow built in a private repo; starts once its keys are set |
 
 ## Stack
 

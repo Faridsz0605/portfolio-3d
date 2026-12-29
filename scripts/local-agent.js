@@ -51,7 +51,7 @@ export const mockFetch = (mode = () => "ok") => async (url, { body, signal }) =>
   return Response.json({ choices: [{ message: { content } }] });
 };
 
-/** Real provider when LLM_PROVIDER is set (key in LLM_KEY; Kilo's free models need none). */
+/** Real provider when LLM_PROVIDER is set (key in LLM_KEY; Cloudflare also needs LLM_ACCOUNT_ID). */
 export const localHandler = ({ knowledge, limits, mode, log, provider = process.env.LLM_PROVIDER, config = {} }) =>
   createHandler({
     log,

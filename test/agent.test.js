@@ -19,7 +19,7 @@ const setup = ({ mode = () => "ok", config = {}, deps = {}, ...overrides } = {})
   const logs = [];
   const send = mockFetch(mode);
   const handler = createHandler({
-    config: async () => config,
+    config: async () => ({ accountId: "acct", ...config }),
     knowledge: async () => knowledge,
     store: memoryStore(),
     hashKey: async () => "k",
@@ -43,7 +43,7 @@ describe("chat handler", () => {
     expect(result).toMatchObject({ code: 200, status: "answered" });
     expect(result.answer).toMatch(/Snowflake/);
     expect(result.sources[0].url).toBe("/work/warehouse");
-    expect(calls).toEqual([PROVIDERS.groq.url]);
+    expect(calls).toEqual([CLOUDFLARE_URL]);
   });
   it("answers 400 to anything that is not a question", async () => {
     const { handler } = setup();
@@ -61,19 +61,18 @@ describe("chat handler", () => {
 
   it.each(["quota", "badjson", "slow"])("tries the next provider after: %s", async (kind) => {
     const { ask, calls } = setup({
-      mode: (url) => (url === PROVIDERS.groq.url ? kind : "ok"),
-      config: { timeoutMs: 30, accountId: "acct" },
+      mode: (url) => (url === CLOUDFLARE_URL ? kind : "ok"),
+      config: { timeoutMs: 30 },
     });
     expect((await ask()).status).toBe("answered");
-    expect(calls).toEqual([PROVIDERS.groq.url, CLOUDFLARE_URL]);
+    expect(calls).toEqual([CLOUDFLARE_URL, PROVIDERS.openrouter.url]);
   });
   it.each(["quota", "badjson", "slow"])("gives a fixed answer when all providers fail: %s", async (kind) => {
-    const { ask, calls } = setup({ mode: () => kind, config: { timeoutMs: 20, accountId: "acct" } });
+    const { ask, calls } = setup({ mode: () => kind, config: { timeoutMs: 20 } });
     const result = await ask();
     expect(result).toMatchObject({ code: 200, status: "fallback" });
     expect(result.sources.map((s) => s.url)).toEqual(["/services", "/about", "/#contact"]);
-    // Kilo trains on messages, so it is the last resort.
-    expect(calls).toEqual([PROVIDERS.groq.url, CLOUDFLARE_URL, PROVIDERS.kilo.url]);
+    expect(calls).toEqual([CLOUDFLARE_URL, PROVIDERS.openrouter.url]);
   });
   it("does not show an invented reply, nor shop for one that passes", async () => {
     const { ask, calls } = setup({ mode: () => "invent" });
@@ -84,11 +83,11 @@ describe("chat handler", () => {
   });
   it("skips providers without a key and never uses a trial-only one", async () => {
     const { ask, calls } = setup({
-      config: { providers: ["nvidia", "kilo", "groq"] },
-      providerKey: async (name) => (name === "kilo" ? null : "key"),
+      config: { providers: ["nvidia", "cloudflare", "openrouter"] },
+      providerKey: async (name) => (name === "cloudflare" ? null : "key"),
     });
     expect((await ask()).status).toBe("answered");
-    expect(calls).toEqual([PROVIDERS.groq.url]);
+    expect(calls).toEqual([PROVIDERS.openrouter.url]);
   });
 
   it("can be switched off from the configuration", async () => {
@@ -146,7 +145,7 @@ describe("chat handler", () => {
     });
     expect((await ask()).status).toBe("fallback");
     expect(JSON.stringify(logs)).not.toMatch(/SECRET/);
-    expect(logs.filter((l) => l.failed)).toHaveLength(3);
+    expect(logs.filter((l) => l.failed)).toHaveLength(2);
   });
   it("answers in the visitor's language even when the configuration fails", async () => {
     const { handler } = setup({ deps: { config: async () => { throw new Error("ssm"); } } });

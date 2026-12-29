@@ -79,12 +79,13 @@ pnpm build && pnpm dev:api                                   # mock model, port 
 VITE_CHAT_API_URL=http://localhost:8787/api/chat pnpm dev    # or put it in .env.local
 ```
 
-`MOCK=quota|slow|badjson|invent pnpm dev:api` rehearses failures. `LLM_PROVIDER=kilo LLM_KEY=… pnpm dev:api` uses a real provider.
+`MOCK=quota|slow|badjson|invent pnpm dev:api` rehearses failures. `LLM_PROVIDER=openrouter LLM_KEY=… pnpm dev:api` uses a real provider.
 
 ```bash
 pnpm kb:push --dry-run     # validate and scan for secrets
 pnpm kb:eval               # mock model: retrieval, blocking, routing
-LLM_PROVIDER=groq LLM_KEY=… pnpm kb:eval --print     # real model; read every answer
+LLM_PROVIDER=openrouter LLM_KEY=… pnpm kb:eval --print     # real model; read every answer
+LLM_PROVIDER=cloudflare LLM_ACCOUNT_ID=… LLM_KEY=… pnpm kb:eval --print
 ```
 
 `kb:eval` passes with no unsafe result (an answer where there should be none, or a forbidden word) and at least 90% of the facts right.
@@ -97,10 +98,10 @@ Order matters. Until step 7 the site shows no chat, no agent case study and no A
 2. Store the keys (values never go in git, chat or shell history files):
 
    ```bash
-   read -rs KEY && aws ssm put-parameter --region us-east-1 --type SecureString --name /sayagos/llm/groq --value "$KEY"
-   # likewise /sayagos/llm/cloudflare and /sayagos/llm/kilo for the ones you use (tried in that order)
+   read -rs KEY && aws ssm put-parameter --region us-east-1 --type SecureString --name /sayagos/llm/cloudflare --value "$KEY"
+   # likewise /sayagos/llm/openrouter, the fallback
    aws ssm put-parameter --region us-east-1 --type SecureString --name /sayagos/agent/ip-hash-key --value "$(openssl rand -hex 32)"
-   # Cloudflare only: its account id goes in the config (first setup: this replaces the whole config)
+   # Cloudflare also needs its account id, in the config (first setup: this replaces the whole config)
    aws ssm put-parameter --region us-east-1 --type String --name /sayagos/agent/config --value '{"accountId":"<id>"}'
    ```
 
@@ -127,7 +128,7 @@ To remove the chat again: `gh variable delete CHAT_API_URL` and redeploy.
 | Need | Do |
 | --- | --- |
 | Switch off now | the command below (fixed answers within a minute) |
-| Change limits, order or models | edit the same parameter. It is replaced whole, so keep the keys already there, e.g. `{"accountId":"…","limits":{"perIpPerDay":10,"totalPerDay":300},"providers":["groq","kilo"],"models":{"kilo":"…"}}` |
+| Change limits, order or models | edit the same parameter. It is replaced whole, so keep the keys already there, e.g. `{"accountId":"…","limits":{"perIpPerDay":10,"totalPerDay":300},"providers":["openrouter","cloudflare"],"models":{"openrouter":"…"}}` |
 | Update knowledge | edit, `pnpm kb:push` (picked up within 5 minutes) |
 | Roll knowledge back | restore the previous version of `knowledge.json` in the bucket |
 | See why answers fail | the Lambda log group: one JSON line per request with status, reason, provider and time. No message text, no IP |

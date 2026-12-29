@@ -1,6 +1,8 @@
 // Runs knowledge/evals.yaml through the whole pipeline.
 //   pnpm kb:eval                               mock model: routing, retrieval, blocking
-//   LLM_PROVIDER=groq LLM_KEY=... pnpm kb:eval real model: also answer content
+//   LLM_PROVIDER=openrouter LLM_KEY=... pnpm kb:eval
+//                                              real model: also answer content
+//   Cloudflare also needs LLM_ACCOUNT_ID=...
 //   --print shows every answer: the checks cannot tell a wrong sentence, you can.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

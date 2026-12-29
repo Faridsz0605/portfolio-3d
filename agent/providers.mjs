@@ -1,20 +1,16 @@
 // One adapter for every OpenAI-compatible provider. `production` follows the terms
 // review in docs/llm-providers.md: only those may serve the public chat.
 export const PROVIDERS = {
-  kilo: {
-    url: "https://ai-gateway.kilo.ai/api/v1/chat/completions",
-    model: "particle-ai/particle-1:free",
-    production: true,
-  },
-  groq: {
-    url: "https://api.groq.com/openai/v1/chat/completions",
-    model: "openai/gpt-oss-120b",
-    extra: { reasoning_effort: "low", response_format: { type: "json_object" } },
-    production: true,
-  },
   cloudflare: {
     url: "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/chat/completions",
     model: "@cf/openai/gpt-oss-120b",
+    production: true,
+  },
+  openrouter: {
+    url: "https://openrouter.ai/api/v1/chat/completions",
+    model: "particle-ai/particle-1:free",
+    // OpenRouter itself tries these when the model above fails.
+    extra: { models: ["z-ai/glm-5.3:free"], response_format: { type: "json_object" } },
     production: true,
   },
   // Trial terms forbid production use: local development only.
