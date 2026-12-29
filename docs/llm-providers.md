@@ -17,11 +17,12 @@ Order of attempts: Cloudflare, OpenRouter. Neither needs a card. A provider with
 | Free quota | 10,000 neurons a day: roughly 80 questions at about 2,500 tokens in and 500 out | 50 requests a day and 20 a minute, shared by all free models |
 | OpenAI-compatible | Yes (needs the account id) | Yes |
 | Default model | `@cf/openai/gpt-oss-120b` | `particle-ai/particle-1:free` |
-| ES/EN quality | Not verified | Same model scored 25 of 26 fact evals through another gateway (the miss was a 429); not verified through OpenRouter |
+| ES/EN quality | Not verified | Good when it answers (25 of 26 fact evals through another gateway), but often busy: 4 of 10 real questions answered on 2026-12-29 |
 | Terms | [developer platform terms](https://www.cloudflare.com/service-specific-terms-developer-platform/), [data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/), [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) | [terms](https://openrouter.ai/terms), [free limits](https://openrouter.ai/pricing) |
 
 Notes on OpenRouter (checked on 2026-12-29):
 
+- It is a backup, not a main provider: the free capacity is shared with everyone, so 429s and replies over 8 s are common whatever the key.
 - If the default model fails, OpenRouter tries `z-ai/glm-5.3:free` (`extra.models` in `agent/providers.mjs`).
 - Free models change often: [current list](https://openrouter.ai/collections/free-models). Avoid the ones served by NVIDIA (trial terms) or Google AI Studio (terms below), the "stealth" ones, and `openrouter/free`, which may route to any of them.
 - The terms of Particle AI and Decart, which serve the two models, were **not verified**.
