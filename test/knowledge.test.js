@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 
@@ -32,6 +34,18 @@ describe("knowledge", () => {
   });
   it("reports a missing folder instead of loading nothing quietly", () => {
     expect(loadKnowledge("/nowhere").errors).toEqual(["facts/: no facts", "voice.md: missing", "guardrails.yaml: missing"]);
+  });
+  it("rejects a guardrails key it would otherwise ignore, such as `answers` inside a topic", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kb-test-"));
+    cpSync(fixtures, dir, { recursive: true });
+    const file = join(dir, "guardrails.yaml");
+    const original = readFileSync(file, "utf8");
+    writeFileSync(file, `${original}    answers:\n      unknown: { en: a, es: b }\n`);
+    expect(loadKnowledge(dir).errors).toEqual([expect.stringMatching(/topic whereabouts: unknown key `answers`.*no spaces before/)]);
+    writeFileSync(file, `${original}answers:\n  unknown: { en: a, es: b }\n`);
+    expect(loadKnowledge(dir)).toMatchObject({ errors: [], guardrails: { answers: { unknown: { en: "a", es: "b" } } } });
+    writeFileSync(file, `${original}answer: {}\n`);
+    expect(loadKnowledge(dir).errors).toEqual([expect.stringMatching(/unknown key `answer`/)]);
   });
   it("finds secrets and phone numbers", () => {
     expect(scanSecrets("f", "ok\napi_key: abc\n+57 300 000 0000")).toHaveLength(2);

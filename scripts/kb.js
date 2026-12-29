@@ -7,6 +7,8 @@ import { localePath } from "../src/i18n/paths.js";
 import { parseMarkdown } from "../src/lib/frontmatter.js";
 
 const LOCALES = ["en", "es"];
+const GUARDRAIL_KEYS = ["names", "topics", "answers"];
+const TOPIC_KEYS = ["id", "keywords", "answer"];
 const ANSWER_KINDS = ["unknown", "blocked", "personalData", "limit", "fallback", "invalid"];
 
 const read = (path) => parseMarkdown(readFileSync(path, "utf8").replace(/\r\n/g, "\n"));
@@ -99,7 +101,14 @@ export const loadKnowledge = (dir) => {
       const both = (x) => LOCALES.every((l) => typeof x?.[l] === "string" && x[l].trim());
       if (!strings(data.names)) fail("guardrails.yaml", "`names` must be a list of strings");
       if (!Array.isArray(data.topics) || !data.topics.length) fail("guardrails.yaml", "`topics` must be a non-empty list");
+      // A misplaced key would be ignored without a word, so it is an error.
+      const extra = (object, allowed) => Object.keys(object).filter((key) => !allowed.includes(key));
+      for (const key of extra(data, GUARDRAIL_KEYS)) fail("guardrails.yaml", `unknown key \`${key}\` (allowed: ${GUARDRAIL_KEYS.join(", ")})`);
       for (const topic of data.topics ?? []) {
+        for (const key of extra(topic, TOPIC_KEYS)) {
+          const hint = key === "answers" ? "; `answers:` goes at the end of the file with no spaces before it" : "";
+          fail("guardrails.yaml", `topic ${topic.id}: unknown key \`${key}\` (allowed: ${TOPIC_KEYS.join(", ")})${hint}`);
+        }
         if (!topic.id || !strings(topic.keywords)) fail("guardrails.yaml", `topic ${topic.id}: needs id and keywords`);
         if (topic.answer && !both(topic.answer)) fail("guardrails.yaml", `topic ${topic.id}: answer needs en and es`);
       }
