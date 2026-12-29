@@ -63,7 +63,7 @@ Facts (roles, dates, certifications, metrics) come from the CV; service stacks m
 
 ## Blog
 
-Markdown in `src/content/blog/`. Frontmatter: `title`, `description`, `date`, `tags`, `published`, `lang` (`en`|`es`, default `en`), `translationOf`, `services`. Publishing is opt-in: only `published: true` is bundled, routed and listed. `scripts/vite-posts.js` exposes the list without bodies (`virtual:posts`); each body and the Markdown renderer load only on post pages. A leading `# Title` is dropped because the page renders the title.
+Markdown in `src/content/blog/`. Frontmatter: `title`, `description`, `date`, `tags`, `published`, `lang` (`en`|`es`, default `en`), `translationOf`, `services`. Publishing is opt-in: only `published: true` is bundled, routed and listed. `scripts/vite-posts.js` exposes the list without bodies (`virtual:posts`); each body and the Markdown renderer load only on post pages. A leading `# Title` is dropped because the page renders the title. Weekly posts arrive as pull requests from a private repo; see [decisions.md](decisions.md#weekly-blog-pr-4).
 
 ## Performance
 
