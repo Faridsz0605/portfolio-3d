@@ -4,6 +4,7 @@ export const PROVIDERS = {
   cloudflare: {
     url: "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/chat/completions",
     model: "@cf/openai/gpt-oss-120b",
+    extra: { reasoning_effort: "low" }, // without it long answers pass the 8 s limit
     production: true,
   },
   openrouter: {
