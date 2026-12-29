@@ -29,7 +29,7 @@ export const memoryStore = () => {
 
 /**
  * A stand-in for the provider APIs that answers with the first sentence of the
- * first source. `mode`: ok | quota | slow | badjson | invent.
+ * first source. `mode`: ok | quota | slow | badjson | invent | initech.
  */
 export const mockFetch = (mode = () => "ok") => async (url, { body, signal }) => {
   const kind = mode(url);
@@ -46,7 +46,7 @@ export const mockFetch = (mode = () => "ok") => async (url, { body, signal }) =>
   const prompt = JSON.parse(body).messages[1].content;
   const [, id, text] = prompt.match(/<source id="([^"]+)"[^>]*>\n([\s\S]*?)\n<\/source>/) ?? [];
   const first = text?.split(/(?<=\.)\s|\n/)[0];
-  const answer = kind === "invent" ? "He spent 37 years at Globex." : first;
+  const answer = { invent: "He spent 37 years at Globex.", initech: "Initech hired him." }[kind] ?? first;
   const content = kind === "badjson" ? "Sure! Here is the answer." : JSON.stringify({ status: "answered", answer, sources: [id] });
   return Response.json({ choices: [{ message: { content } }] });
 };

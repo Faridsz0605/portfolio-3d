@@ -9,18 +9,18 @@ import { getBlogPosts } from "../lib/blog.js";
 import { flatServices } from "../lib/services.js";
 
 const KEYWORDS = {
-  profile: "who about profile bio location located based quien perfil ubicacion vive ciudad resumen",
-  metrics: "years experience records data countries hours anos experiencia registros datos paises horas",
-  experience: "experience work worked working job role company employer employed experiencia trabajo trabaja trabajando trabajado empleo empleado empresa cargo rol led lead leadership liderado liderazgo",
+  profile: "background senior junior seniority different unique diferente diferencia destaca strength strengths fortaleza fortalezas who about profile bio location located based quien perfil ubicacion vive ciudad resumen",
+  metrics: "achieve achieved achievement achievements accomplishment accomplishments impact logro logros logrado impacto resultados years experience records data countries hours anos experiencia registros datos paises horas",
+  experience: "background career industry industries sector sectores industria trayectoria trabajar trabajos previous before past anterior anteriores experience work worked working job role company employer employed experiencia trabajo trabaja trabajando trabajado empleo empleado empresa cargo rol led lead leadership liderado liderazgo",
   current: "current currently now today actual actualmente hoy",
-  project: "project projects case built build proyecto proyectos caso construido construyo pipeline",
-  services: "service services offer hire help need team automate automation servicio servicios ofrece ofreces contratar ayuda ayudar ayudarme automatizar automatizacion necesito equipo",
-  stack: "stack tools tool technology technologies skills herramientas tecnologias habilidades maneja domina",
+  project: "achievement achievements accomplishment accomplishments logro logros logrado project projects case built build proyecto proyectos caso construido construyo pipeline",
+  services: "artificial intelligence inteligencia ia ai freelance freelancer remote remotely remoto independiente consultor consultant service services offer hire help need team automate automation servicio servicios ofrece ofreces contratar ayuda ayudar ayudarme automatizar automatizacion necesito equipo",
+  stack: "programming programacion lenguaje lenguajes cloud nube stack tools tool technology technologies skills herramientas tecnologias habilidades maneja domina",
   certifications: "certification certifications certified certificate certificaciones certificacion certificado",
   education: "education study studied degree university estudios estudio estudiado educacion carrera universidad universitario titulo",
   languages: "language languages speak speaks english spanish german idioma idiomas habla ingles espanol aleman",
   approach: "approach process way method quality documentation como forma proceso metodo calidad documentacion",
-  contact: "contact reach touch email write message linkedin github cv resume hire open opportunity opportunities download contacto contactar correo escribir escribirle contratar hoja vida abierto oportunidades descargar",
+  contact: "freelance remote remotely remoto available disponible buscando contact reach touch email write message linkedin github cv resume hire open opportunity opportunities download contacto contactar correo escribir escribirle contratar hoja vida abierto oportunidades descargar",
   posts: "blog note notes post article wrote writing nota notas articulo escribio",
 };
 

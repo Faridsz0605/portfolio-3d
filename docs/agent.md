@@ -13,7 +13,7 @@ browser ──POST /api/chat──> API Gateway (HTTP, throttled) ──> Lambda
 
 ## API
 
-`POST <ChatApiUrl>` with `{ "message": "…", "locale": "en" | "es", "history": ["up to 3 earlier questions"] }`.
+`POST <ChatApiUrl>` with `{ "message": "…", "locale": "en" | "es", "history": ["up to 3 earlier questions"] }`. The reply is in the language of the question; `locale`, the language of the page, decides only when the question does not tell.
 
 Reply: `{ "answer": "…", "sources": [{ "title", "url" }], "status": "answered" | "unknown" | "blocked" | "fallback" }`.
 
@@ -28,10 +28,10 @@ The browser calls API Gateway directly (CORS allows only `https://sayagos.tech`)
 | 1. Shape | `hooks/before-input.mjs` | over 500 characters, wrong locale, more than 3 earlier questions |
 | 2. Visitor usage | same | over 20 a day per visitor |
 | 3. Content | same | email, phone, id or card numbers, keys and passwords, injection phrasing, topics and names from `guardrails.yaml` |
-| 4. Sources | `hooks/before-model.mjs` | no model call when keyword search covers less than 60% of the question's words, or the question has letters outside the Latin alphabet (or digits other than 0-9) |
+| 4. Sources | `hooks/before-model.mjs` | no model call when keyword search covers less than 60% of the question's words, finds less than half of them in titles or keywords, and the question does not mention Farid ("he", "his", "Farid"); or when the question has letters outside the Latin alphabet (or digits other than 0-9) |
 | 5. Total usage | `hooks/before-input.mjs` | over 500 questions a day that reach a model; refused and unanswerable ones do not count, so they cannot close the chat for others |
 | 6. Model | `providers.mjs` | 8 s per attempt and 14 s per request; HTTP error, timeout or non-JSON moves to the next provider while there is time |
-| 7. Reply | `hooks/after-model.mjs` | unknown source ids; figures, dates, names or links (any `word.tld`) missing from the sources; non-Latin letters or other digits; forbidden topics; repeated instructions; HTML or markdown links. When the only fault is a figure in a later sentence, that sentence is removed instead (`trimmed` in the log) |
+| 7. Reply | `hooks/after-model.mjs` | unknown source ids; figures, dates, names or links (any `word.tld`) missing from the sources; non-Latin letters or other digits; forbidden topics; repeated instructions; HTML or markdown links. The same amount written another way ("two years" for "2+ years") is accepted. When the only fault is a figure or name in a later sentence, that sentence is removed (`trimmed` in the log); in the first one, the model gets one chance to correct it (`corrected`) |
 
 Every hook refuses when it errors. A reply rejected in step 7 is replaced by a fixed answer, not retried with another provider. The model has no tools, browsing or write access.
 
