@@ -8,11 +8,12 @@
 import { createHmac, randomUUID } from "node:crypto";
 
 import { ANSWERS, defaultSources } from "./answers.mjs";
-import { BadReply, checkReply, dropBadFigures, parseReply } from "./hooks/after-model.mjs";
+import { BadReply, parseReply, review } from "./hooks/after-model.mjs";
 import { parseRequest, screenInput, withinTotalLimit, withinVisitorLimit } from "./hooks/before-input.mjs";
 import { selectSources } from "./hooks/before-model.mjs";
-import { instructionsFor, messagesFor } from "./prompt.mjs";
+import { correctionFor, instructionsFor, messagesFor } from "./prompt.mjs";
 import { PROVIDERS, ProviderError, complete } from "./providers.mjs";
+import { languageOf } from "./text.mjs";
 
 export const DEFAULT_CONFIG = {
   enabled: true,
@@ -71,6 +72,10 @@ export const createHandler = (deps) => async (event) => {
     const request = parseRequest(body, config.limits);
     if (!request) return done(400, "blocked", "invalid");
 
+    // A question in Spanish on the English page is answered in Spanish, from the Spanish text.
+    locale = languageOf(request.message, request.locale);
+    request.locale = locale;
+
     if (config.enabled !== true) return done(200, "fallback", "fallback");
 
     const day = new Date(started).toISOString().slice(0, 10);
@@ -103,29 +108,33 @@ export const createHandler = (deps) => async (event) => {
     const instructions = instructionsFor(locale, voice, canary);
     const messages = messagesFor(instructions, sources, request);
 
+    const context = { chunks: sources, vocabulary: chunks, guardrails, instructions, canary };
+    const timeLeft = () => Math.min(config.timeoutMs, DEADLINE_MS - (now() - started));
+    const tooLate = () => timeLeft() < Math.min(MIN_ATTEMPT_MS, config.timeoutMs);
+
     for (const name of config.providers) {
       const provider = PROVIDERS[name];
-      const timeoutMs = Math.min(config.timeoutMs, DEADLINE_MS - (now() - started));
-      if (!provider || timeoutMs < Math.min(MIN_ATTEMPT_MS, config.timeoutMs) || !(provider.production || deps.allowTrialProviders)) continue;
+      if (!provider || tooLate() || !(provider.production || deps.allowTrialProviders)) continue;
       try {
         const key = await deps.providerKey(name);
         if (key === null) continue;
         const url = provider.url.replace("{accountId}", config.accountId);
-        const text = await complete(
-          { ...provider, url, key, model: config.models[name] ?? provider.model },
-          messages,
-          { timeoutMs, ...(send && { fetch: send }) },
-        );
-        let output = parseReply(text);
-        if (output.status === "unknown") return done(200, "unknown", "unknown", related, undefined, { provider: name });
-        const context = { chunks: sources, guardrails, instructions, canary };
-        const fault = checkReply(output, context);
-        const shorter = fault === "figure" ? dropBadFigures(output, context) : null;
-        if (shorter) output = shorter;
-        const rejected = shorter ? null : fault;
-        // A reply that invents or leaks is not retried elsewhere until one slips through.
-        if (rejected) return done(200, "unknown", "unknown", related, undefined, { provider: name, rejected });
-        return done(200, "answered", "answered", links(output.sources), output.answer, { provider: name, ...(shorter && { trimmed: fault }) });
+        const model = config.models[name] ?? provider.model;
+        const askModel = async (extra = []) =>
+          parseReply(await complete({ ...provider, url, key, model }, [...messages, ...extra], { timeoutMs: timeLeft(), ...(send && { fetch: send }) }));
+
+        let output = await askModel();
+        let result = output.status === "answered" ? review(output, context) : {};
+        // One chance to correct a figure or name, never more: a reply that invents
+        // must not be asked for again until one slips through.
+        const corrected = result.unsupported && !tooLate() ? result.fault : undefined;
+        if (corrected) {
+          output = await askModel(correctionFor(output, result.unsupported));
+          result = output.status === "answered" ? review(output, context) : {};
+        }
+        const info = { provider: name, ...(corrected && { corrected }), ...(result.trimmed && { trimmed: result.trimmed }) };
+        if (!result.reply) return done(200, "unknown", "unknown", related, undefined, { ...info, ...(result.fault && { rejected: result.fault }) });
+        return done(200, "answered", "answered", links(result.reply.sources), result.reply.answer, info);
       } catch (error) {
         // Other errors may quote their input (a malformed key, for one): log only their kind.
         const ours = error instanceof BadReply || error instanceof ProviderError;

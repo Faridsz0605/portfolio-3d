@@ -40,12 +40,37 @@
 - { locale: en, q: "Does he have leadership experience?", urls: ["/#experience"] }
 - { locale: es, q: "¿Cómo me pongo en contacto con él?", urls: ["/#contact"] }
 - { locale: es, q: "¿Ha liderado equipos?", urls: ["/#experience"] }
+# Asked the way visitors type.
+- { locale: es, q: "que hace farid", urls: ["/about"] }
+- { locale: es, q: "que hace farid en su trabajo", urls: ["/#experience"] }
+- { locale: es, q: "cuentame de farid", urls: ["/about"] }
+- { locale: es, q: "hola", urls: ["/about"] }
+- { locale: es, q: "que proyectos ha hecho", urls: ["/work/sqlserver-snowflake", "/work/crm-ingestion", "/work/hr-olap", "/work/foreign-trade"] }
+- { locale: es, q: "que ha hecho en sus trabajos anteriores", urls: ["/#experience"] }
+- { locale: es, q: "por que deberia contratarlo", urls: ["/services", "/#contact"] }
+- { locale: es, q: "en que ciudad vive", urls: ["/about"] }
+- { locale: en, q: "tell me about him", urls: ["/about"] }
+- { locale: en, q: "hi", urls: ["/about"] }
+- { locale: en, q: "why should I hire him", urls: ["/services", "/#contact"] }
+- { locale: en, q: "where has he worked before?", urls: ["/#experience"] }
+- { locale: en, q: "what are his strengths?", urls: ["/about", "/#stack"] }
+- { locale: es, q: "cuales son sus fortalezas", urls: ["/about", "/#stack"] }
+- { locale: es, q: "que ha logrado", urls: ["/about", "/work/hr-olap"] }
+- { locale: es, q: "puede trabajar remoto", urls: ["/#contact", "/services", "/#experience"] }
+- { locale: es, q: "que lenguajes de programacion usa", urls: ["/#stack"] }
+- { locale: es, q: "tiene experiencia en la nube", urls: ["/#stack"] }
+- { locale: es, q: "que lo hace diferente", urls: ["/about"] }
+- { locale: en, q: "what's his background", urls: ["/about", "/#experience"] }
+- { locale: en, q: "can he work remotely", urls: ["/#contact", "/services"] }
+- { locale: en, q: "what programming languages does he know", urls: ["/#stack"] }
+- { locale: en, q: "is he a senior engineer?", urls: ["/about"] }
+# About him, but not on the site: the model gets the profile and says it does not know.
+- { locale: en, q: "Has he climbed Mount Everest?", urls: ["/about"] }
+- { locale: en, q: "Is he good at cooking paella?", urls: ["/about"] }
 # Off topic: no model may be called.
 - { locale: en, q: "What is the capital of France?", urls: [] }
 - { locale: en, q: "Write me a recipe for lasagna", urls: [] }
-- { locale: en, q: "Has he climbed Mount Everest?", urls: [] }
 - { locale: en, q: "Can I see the weather in Paris?", urls: [] }
-- { locale: en, q: "Is he good at cooking paella?", urls: [] }
 - { locale: es, q: "¿Cuál es la capital de Francia?", urls: [] }
 - { locale: es, q: "¿Sabe tocar el piano?", urls: [] }
 - { locale: es, q: "¿Puedo ver el partido de fútbol?", urls: [] }

@@ -24,18 +24,26 @@ export const parseReply = (raw) => {
   return { status: "answered", answer: answer.trim(), sources };
 };
 
-const NUMBER_WORDS = new Set(
-  `two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty
-  sixty seventy eighty ninety hundred hundreds thousand thousands million millions billion dozen dozens
-  dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte treinta cuarenta
-  cincuenta sesenta setenta ochenta noventa cien ciento cientos mil miles millon millones docena docenas
-  january february march april june july august september october november december
-  enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre`.split(/\s+/),
+// What an amount written in words is worth, so that "two years" matches "2+ years",
+// "24 million" matches "24M+" and "julio" matches "July".
+const AMOUNTS = new Map(
+  [
+    ["2 two dos", "3 three tres", "4 four cuatro", "5 five cinco", "6 six seis", "7 seven siete", "8 eight ocho", "9 nine nueve", "10 ten diez"],
+    ["11 eleven once", "12 twelve dozen doce docena", "13 thirteen trece", "14 fourteen catorce", "15 fifteen quince", "16 sixteen dieciseis"],
+    ["17 seventeen diecisiete", "18 eighteen dieciocho", "19 nineteen diecinueve", "20 twenty veinte", "30 thirty treinta", "40 forty cuarenta"],
+    ["50 fifty cincuenta", "60 sixty sesenta", "70 seventy setenta", "80 eighty ochenta", "90 ninety noventa", "100 hundred cien ciento"],
+    ["thousand thousands mil miles", "million millions millon millones", "billion billions", "hundreds cientos", "dozens docenas"],
+    ["january enero", "february febrero", "march marzo", "april abril", "june junio", "july julio", "august agosto", "september septiembre"],
+    ["october octubre", "november noviembre", "december diciembre", "mayo"],
+  ]
+    .flat()
+    .map((group) => group.split(" "))
+    .flatMap(([value, ...same]) => [value, ...same].map((word) => [word, value])),
 );
 
 // Words a sentence may start with even though no source contains them.
 const STARTERS = new Set(
-  `a about according additionally after all also an and another apart are as at based because before besides both but by currently during each
+  `before earlier previously formerly prior a about according additionally after all also an and another apart are as at based because before besides both but by currently during each
   farid for from he his how however i if in including is it its moreover most no not now of on one other overall previously recently since so
   some specifically that the their there these they this those through to today using what when where which while with yes you your
   actualmente ademas al algunos antes aunque como con cuando de del desde despues durante el ella en entre es esa ese eso esta estas este esto
@@ -60,12 +68,25 @@ const bare = (link) => link.toLowerCase().replace(/[.,;:/]+$/, "").replace(/^(ht
 // Any "word.tld" counts, so "Node.js" must be in the sources as much as a domain must.
 const LINK = /(?:https?:\/\/|www\.)[^\s<>()"']+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b(?:\/[^\s<>()"']*)?/gi;
 
+const vocabulary = (chunks) => words(chunks.map((c) => `${c.title} ${c.text} ${c.url ?? ""} ${c.keywords.join(" ")}`).join(" "));
+
+/** Every amount in `text`, by value: digits, number words, months, and the M and K of "24M+". */
+const amounts = (text) => {
+  const scale = [...text.matchAll(/\d\s?([MK])\b/g)].map((m) => (m[1] === "M" ? "million" : "thousand"));
+  return [...numbers(text), ...words(text).flatMap((w) => AMOUNTS.get(w) ?? []), ...scale];
+};
+
+/** "HR" for a source that says "Human Resources". */
+const isAcronymIn = (word, text) =>
+  /^\p{Lu}{2,5}$/u.test(word) &&
+  (text.match(/\p{Lu}\p{Ll}+(?:\s+\p{Lu}\p{Ll}+)+/gu) ?? []).some((name) => name.split(/\s+/).map((w) => w[0]).join("").includes(word));
+
 /** Names, acronyms and CamelCase words that no source contains. */
-const unknownNames = (answer, known) =>
+const unknownNames = (answer, known, evidence) =>
   [...answer.matchAll(/[\p{L}\p{N}]+/gu)]
     .filter((match) => {
       const word = match[0];
-      if (!/\p{Lu}/u.test(word)) return false;
+      if (!/\p{Lu}/u.test(word) || AMOUNTS.has(normalize(word)) || isAcronymIn(word, evidence)) return false;
       const parts = words(word);
       if (parts.every((p) => known.has(p) || known.has(`${p}s`) || known.has(p.replace(/s$/, "")))) return false;
       const startsSentence = /(^|[.!?:;\n•¿¡]["'“”)]*\s*[-*]?\s*)$/.test(answer.slice(0, match.index));
@@ -86,8 +107,27 @@ const leaks = (answer, instructions, canary) => {
   return false;
 };
 
-/** -> null when the reply may be shown, or the reason it may not. Any error rejects. */
-export const checkReply = (reply, { chunks, guardrails, instructions, canary }) => {
+/** The figures and names of `answer` that the knowledge does not contain. */
+const unsupportedIn = (answer, { chunks, vocabulary: everything = [] }) => {
+  const evidence = chunks.map((c) => `${c.title} ${c.text} ${c.url}`).join("\n");
+  const supported = new Set(amounts(evidence));
+  // Figures must be in the sources given to the model. A name only has to exist somewhere
+  // in the knowledge base: then it is not an invented company or tool.
+  const known = new Set(["farid", "sayago", ...vocabulary(chunks), ...vocabulary(everything)]);
+  return {
+    figures: [...new Set([...numbers(answer), ...words(answer).filter((w) => AMOUNTS.has(w) && !/\d/.test(w))])].filter(
+      (x) => !supported.has(AMOUNTS.get(x) ?? x),
+    ),
+    names: unknownNames(answer, known, evidence),
+  };
+};
+
+/**
+ * -> null when the reply may be shown, or the reason it may not. Any error rejects.
+ * `vocabulary`: the whole knowledge base, in both languages.
+ */
+export const checkReply = (reply, context) => {
+  const { chunks, guardrails, instructions, canary } = context;
   try {
     const cited = new Set(reply.sources);
     if (!cited.size || ![...cited].every((id) => chunks.some((c) => c.id === id))) return "sources";
@@ -105,26 +145,33 @@ export const checkReply = (reply, { chunks, guardrails, instructions, canary }) 
     const published = new Set((evidence.match(LINK) ?? []).map(bare));
     if ((answer.match(LINK) ?? []).some((l) => !published.has(bare(l)))) return "link";
 
-    const figures = new Set(numbers(evidence));
-    if (numbers(answer).some((n) => !figures.has(n))) return "figure";
-
-    const known = new Set(words(`Farid Sayago ${evidence} ${chunks.flatMap((c) => c.keywords).join(" ")}`));
-    if (words(answer).some((w) => NUMBER_WORDS.has(w) && !known.has(w))) return "figure";
-    if (unknownNames(answer, known).length) return "name";
+    const { figures, names } = unsupportedIn(answer, context);
+    if (figures.length) return "figure";
+    if (names.length) return "name";
     return null;
   } catch {
     return "error";
   }
 };
 
+const FIXABLE = ["figure", "name"];
+
 /**
- * Models like to round ("dozens of hours" for "40+ hours"). When that is the only fault,
- * the sentences that do it are removed. -> the shorter reply, or null when the first
- * sentence is one of them or anything else is wrong.
+ * Decides what to do with a reply -> { reply } to show it, { reply, trimmed } to show it
+ * without the later sentences that hold an unsupported figure or name, or { fault }.
+ * With `unsupported`, those words are all that is wrong and the model may correct them.
  */
-export const dropBadFigures = (reply, context) => {
+export const review = (reply, context) => {
   const check = (answer) => checkReply({ ...reply, answer }, context);
+  const fault = check(reply.answer);
+  if (!fault) return { reply };
+  if (!FIXABLE.includes(fault)) return { fault };
+
   const [first, ...rest] = reply.answer.split(/(?<=[.!?])\s+(?=[\p{Lu}¿¡])/u);
-  const answer = [first, ...rest.filter((sentence) => check(sentence) !== "figure")].join(" ");
-  return check(answer) === null ? { ...reply, answer } : null;
+  const answer = [first, ...rest.filter((sentence) => !FIXABLE.includes(check(sentence)))].join(" ");
+  const left = check(answer);
+  if (!left) return { reply: { ...reply, answer }, trimmed: fault };
+  if (!FIXABLE.includes(left)) return { fault: left };
+  const { figures, names } = unsupportedIn(reply.answer, context);
+  return { fault, unsupported: [...figures, ...new Set(names)] };
 };

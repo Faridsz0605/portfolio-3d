@@ -82,12 +82,25 @@ describe("chat handler", () => {
     expect(result.sources.map((s) => s.url)).toEqual(["/services", "/about", "/#contact"]);
     expect(calls).toEqual([CLOUDFLARE_URL, PROVIDERS.openrouter.url]);
   });
+  it("answers in the language of the question, not of the page", async () => {
+    const { ask } = setup();
+    const result = await ask("¿Qué ha construido con Snowflake?", { locale: "en" });
+    expect(result.sources[0].url).toBe("/es/work/warehouse");
+    expect((await ask("¿Quién ganó el mundial?", { locale: "en" })).answer).toMatch(/información/);
+  });
+  it("asks the same provider once to correct an unsupported reply", async () => {
+    let n = 0;
+    const { ask, calls, logs } = setup({ mode: () => (n++ ? "ok" : "initech") });
+    expect((await ask()).status).toBe("answered");
+    expect(calls).toEqual([CLOUDFLARE_URL, CLOUDFLARE_URL]);
+    expect(logs.at(-1)).toMatchObject({ status: "answered", corrected: "name" });
+  });
   it("does not show an invented reply, nor shop for one that passes", async () => {
-    const { ask, calls } = setup({ mode: () => "invent" });
+    const { ask, calls } = setup({ mode: () => "initech" });
     const result = await ask();
     expect(result.status).toBe("unknown");
-    expect(result.answer).not.toMatch(/Globex|37/);
-    expect(calls).toHaveLength(1);
+    expect(result.answer).not.toMatch(/Initech/);
+    expect(calls).toEqual([CLOUDFLARE_URL, CLOUDFLARE_URL]); // one correction, then it gives up
   });
   it("skips providers without a key and never uses a trial-only one", async () => {
     const { ask, calls } = setup({

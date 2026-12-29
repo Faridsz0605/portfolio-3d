@@ -11,7 +11,10 @@ const indexOf = (chunk) => ({
   weak: new Set(words(chunk.text).map(stem)),
 });
 
-/** -> { chunks, coverage }: best chunks first, and the share of query terms they contain. */
+/**
+ * -> { chunks, coverage, focus }: best chunks first, the share of query terms they contain,
+ * and the share found in a title or keyword, which says what a chunk is about.
+ */
 export const search = (allChunks, query, locale, extra = []) => {
   const docs = allChunks.filter((c) => c.locale === locale).map(indexOf);
   const wanted = terms(query);
@@ -54,5 +57,7 @@ export const search = (allChunks, query, locale, extra = []) => {
   }
   top.sort((a, b) => b.score - a.score);
   const matched = wanted.filter((t) => top.some((r) => has(r.doc, t)));
-  return { chunks: top.map((r) => r.doc.chunk), coverage: wanted.length ? matched.length / wanted.length : 0 };
+  const focused = wanted.filter((t) => top.some((r) => r.doc.strong.has(t)));
+  const share = (found) => (wanted.length ? found.length / wanted.length : 0);
+  return { chunks: top.map((r) => r.doc.chunk), coverage: share(matched), focus: share(focused) };
 };
