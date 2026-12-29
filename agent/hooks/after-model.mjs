@@ -43,7 +43,12 @@ const STARTERS = new Set(
   trabajo un una usa usando alli ahi asi cada cuenta cuentan debes desde ese estudio habla le les ofrece participa pertenece puede puedes responde
   se tambien tiene trabaja uno they've he's she it's there's each either first then here later
   analiza apoya automatiza ayuda busca construye crea cuenta dirige disena domina entrega estudia gestiona habla lidera lleva maneja migra mueve
-  pide prefiere procesa sabe usa vive`.split(/\s+/),
+  pide prefiere procesa sabe usa vive
+  all any can each every many several such various via will
+  todo toda todos todas cualquier ambos ambas varios varias cada mediante tras gracias tanto asimismo igualmente finalmente luego estos estas
+  adapta agrega anade aplica aporta asegura brinda carga colabora combina conecta configura convierte desarrolla despliega documenta elimina
+  emplea evita extrae facilita garantiza genera implementa incluyen integra mejora monitorea ofrecen optimiza permite permiten programa
+  proporciona realiza reduce reemplaza sirve sustituye transforma utiliza`.split(/\s+/),
 );
 
 // Sentences often open with a verb, above all in Spanish, where the subject is
@@ -110,4 +115,16 @@ export const checkReply = (reply, { chunks, guardrails, instructions, canary }) 
   } catch {
     return "error";
   }
+};
+
+/**
+ * Models like to round ("dozens of hours" for "40+ hours"). When that is the only fault,
+ * the sentences that do it are removed. -> the shorter reply, or null when the first
+ * sentence is one of them or anything else is wrong.
+ */
+export const dropBadFigures = (reply, context) => {
+  const check = (answer) => checkReply({ ...reply, answer }, context);
+  const [first, ...rest] = reply.answer.split(/(?<=[.!?])\s+(?=[\p{Lu}¿¡])/u);
+  const answer = [first, ...rest.filter((sentence) => check(sentence) !== "figure")].join(" ");
+  return check(answer) === null ? { ...reply, answer } : null;
 };

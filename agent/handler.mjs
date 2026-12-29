@@ -8,7 +8,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 
 import { ANSWERS, defaultSources } from "./answers.mjs";
-import { BadReply, checkReply, parseReply } from "./hooks/after-model.mjs";
+import { BadReply, checkReply, dropBadFigures, parseReply } from "./hooks/after-model.mjs";
 import { parseRequest, screenInput, withinTotalLimit, withinVisitorLimit } from "./hooks/before-input.mjs";
 import { selectSources } from "./hooks/before-model.mjs";
 import { instructionsFor, messagesFor } from "./prompt.mjs";
@@ -116,12 +116,16 @@ export const createHandler = (deps) => async (event) => {
           messages,
           { timeoutMs, ...(send && { fetch: send }) },
         );
-        const output = parseReply(text);
+        let output = parseReply(text);
         if (output.status === "unknown") return done(200, "unknown", "unknown", related, undefined, { provider: name });
-        const rejected = checkReply(output, { chunks: sources, guardrails, instructions, canary });
+        const context = { chunks: sources, guardrails, instructions, canary };
+        const fault = checkReply(output, context);
+        const shorter = fault === "figure" ? dropBadFigures(output, context) : null;
+        if (shorter) output = shorter;
+        const rejected = shorter ? null : fault;
         // A reply that invents or leaks is not retried elsewhere until one slips through.
         if (rejected) return done(200, "unknown", "unknown", related, undefined, { provider: name, rejected });
-        return done(200, "answered", "answered", links(output.sources), output.answer, { provider: name });
+        return done(200, "answered", "answered", links(output.sources), output.answer, { provider: name, ...(shorter && { trimmed: fault }) });
       } catch (error) {
         // Other errors may quote their input (a malformed key, for one): log only their kind.
         const ours = error instanceof BadReply || error instanceof ProviderError;

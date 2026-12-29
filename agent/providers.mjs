@@ -4,7 +4,9 @@ export const PROVIDERS = {
   cloudflare: {
     url: "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/chat/completions",
     model: "@cf/openai/gpt-oss-120b",
-    extra: { reasoning_effort: "low" }, // without it long answers pass the 8 s limit
+    // Low effort: long answers pass the 8 s limit without it. JSON mode: the model sometimes
+    // breaks the format without it. Not json_schema, which can pad with spaces until cut off.
+    extra: { reasoning_effort: "low", response_format: { type: "json_object" } },
     production: true,
   },
   openrouter: {
@@ -36,7 +38,9 @@ export const complete = async ({ url, model, extra, key }, messages, { timeoutMs
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new ProviderError(`HTTP ${response.status}`);
-  const text = (await response.json())?.choices?.[0]?.message?.content;
+  const choice = (await response.json())?.choices?.[0];
+  if (choice?.finish_reason === "length") throw new ProviderError("cut off");
+  const text = choice?.message?.content;
   if (typeof text !== "string") throw new ProviderError("no content");
   return text;
 };

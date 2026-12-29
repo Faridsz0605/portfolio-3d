@@ -67,6 +67,14 @@ describe("chat handler", () => {
     expect((await ask()).status).toBe("answered");
     expect(calls).toEqual([CLOUDFLARE_URL, PROVIDERS.openrouter.url]);
   });
+  it("asks every production provider for JSON and says when a reply was cut off", async () => {
+    const bodies = [];
+    const cut = { choices: [{ finish_reason: "length", message: { content: '{"status":"answ' } }] };
+    const { ask, logs } = setup({ deps: { fetch: async (url, init) => (bodies.push(JSON.parse(init.body)), Response.json(cut)) } });
+    expect((await ask()).status).toBe("fallback");
+    expect(bodies.map((b) => b.response_format)).toEqual([{ type: "json_object" }, { type: "json_object" }]);
+    expect(logs.filter((l) => l.failed).map((l) => l.failed)).toEqual(["cut off", "cut off"]);
+  });
   it.each(["quota", "badjson", "slow"])("gives a fixed answer when all providers fail: %s", async (kind) => {
     const { ask, calls } = setup({ mode: () => kind, config: { timeoutMs: 20 } });
     const result = await ask();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BadReply, checkReply, parseReply } from "../agent/hooks/after-model.mjs";
+import { BadReply, checkReply, dropBadFigures, parseReply } from "../agent/hooks/after-model.mjs";
 import { parseRequest, screenInput } from "../agent/hooks/before-input.mjs";
 import { selectSources } from "../agent/hooks/before-model.mjs";
 import { instructionsFor } from "../agent/prompt.mjs";
@@ -123,6 +123,20 @@ describe("afterModel", () => {
     for (const raw of ["Sure!", '{"status":"maybe"}', '{"status":"answered","answer":""}', "null"]) {
       expect(() => parseReply(raw), raw).toThrow(BadReply);
     }
+  });
+  it("takes a common word that opens a sentence for a word, not for a name", () => {
+    const good = "He moved the orders warehouse to Snowflake with Python.";
+    for (const opener of ["Todo", "Todas", "Reemplaza", "Integra", "Mediante", "Configura", "Any", "Several"]) {
+      expect(check(`${good} ${opener} orders.`), opener).toBeNull();
+    }
+    for (const name of ["Initech", "Accenture", "Oracle"]) expect(check(`${good} ${name} orders.`), name).toBe("name");
+  });
+  it("drops only the later sentences whose figures no source has", () => {
+    const drop = (answer) => dropBadFigures({ answer, sources: ["fact:warehouse"] }, context)?.answer;
+    const good = "He moved the orders warehouse to Snowflake with Python.";
+    expect(drop(`${good} It saved dozens of hours. The load went from 9 hours to 2.`)).toBe(`${good} The load went from 9 hours to 2.`);
+    expect(drop(`It saved dozens of hours. ${good}`)).toBeUndefined(); // the direct answer is the bad one
+    expect(drop(`${good} It saved dozens of hours. He also knows Globex.`)).toBeUndefined(); // another fault still rejects it all
   });
   it("passes a reply built from the sources", () => {
     expect(check("He moved the orders warehouse to Snowflake with Python. The load went from 9 hours to 2.")).toBeNull();

@@ -31,7 +31,7 @@ The browser calls API Gateway directly (CORS allows only `https://sayagos.tech`)
 | 4. Sources | `hooks/before-model.mjs` | no model call when keyword search covers less than 60% of the question's words, or the question has letters outside the Latin alphabet (or digits other than 0-9) |
 | 5. Total usage | `hooks/before-input.mjs` | over 500 questions a day that reach a model; refused and unanswerable ones do not count, so they cannot close the chat for others |
 | 6. Model | `providers.mjs` | 8 s per attempt and 14 s per request; HTTP error, timeout or non-JSON moves to the next provider while there is time |
-| 7. Reply | `hooks/after-model.mjs` | unknown source ids; figures, dates, names or links (any `word.tld`) missing from the sources; non-Latin letters or other digits; forbidden topics; repeated instructions; HTML or markdown links |
+| 7. Reply | `hooks/after-model.mjs` | unknown source ids; figures, dates, names or links (any `word.tld`) missing from the sources; non-Latin letters or other digits; forbidden topics; repeated instructions; HTML or markdown links. When the only fault is a figure in a later sentence, that sentence is removed instead (`trimmed` in the log) |
 
 Every hook refuses when it errors. A reply rejected in step 7 is replaced by a fixed answer, not retried with another provider. The model has no tools, browsing or write access.
 
@@ -49,7 +49,7 @@ The 10-messages-per-conversation limit is in the browser only; the server is sta
 | --- | --- |
 | `facts/*.md` | one fact per file, both languages |
 | `voice.md` | style guide sent to the model |
-| `guardrails.yaml` | forbidden topics and names, optional fixed answers |
+| `guardrails.yaml` | forbidden topics and names; optional top-level `answers:` to replace the fixed replies (`unknown` is the one for off-topic questions) |
 | `evals.yaml` | test questions; stays on your machine |
 
 ```markdown
