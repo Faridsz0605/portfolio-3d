@@ -72,6 +72,7 @@ Farid chose AWS Amplify Hosting instead of S3 + CloudFront. The rest of the foun
 | Text in other alphabets never reaches a model and is never shown | The checks read Latin letters only; the chat speaks English and Spanish |
 | The budget alert excludes credits | With credits included the cost reads 0 until they are gone, and an empty Free plan closes the account |
 | Providers: Kilo, Groq, Cloudflare. Not OpenCode Zen (free models only work inside OpenCode) nor NVIDIA (trial only) | Published terms, see [llm-providers.md](llm-providers.md) |
+| Order: Groq, Cloudflare, Kilo (first version had Kilo first) | Groq and Cloudflare do not train on messages; Kilo does and returned 429s in testing. The visitor notice stays because Kilo can still answer |
 | Chat, agent case study and AI service exist only when the build has the API URL | Merging before the backend is deployed changes nothing false or broken on the site |
 | Knowledge needs `approved: true` before upload | Farid approves what the agent may say |
 | Home reordered around the chat; "How I work" stays on `/about`; experience is collapsible; certifications and education share a section | Redesign asked for by Farid: ask first, then proof, then offer |

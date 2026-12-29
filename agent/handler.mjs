@@ -17,7 +17,7 @@ import { PROVIDERS, ProviderError, complete } from "./providers.mjs";
 export const DEFAULT_CONFIG = {
   enabled: true,
   limits: { messageChars: 500, perIpPerDay: 20, totalPerDay: 500 },
-  providers: ["kilo", "groq", "cloudflare"], // tried in this order
+  providers: ["groq", "cloudflare", "kilo"], // tried in this order; Kilo trains on messages, so it is last
   models: {}, // { providerName: modelId }
   accountId: "", // Cloudflare account id (not a secret)
   timeoutMs: 8000,

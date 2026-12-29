@@ -16,7 +16,7 @@ describe("providers", () => {
   it("documents the default model of each provider the agent uses", () => {
     const row = readFileSync(new URL("../docs/llm-providers.md", import.meta.url), "utf8").match(/^\| Default model \|(.*)\|$/m)[1];
     const documented = [...row.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
-    expect(["kilo", "groq", "cloudflare"].map((name) => PROVIDERS[name].model)).toEqual(documented);
+    expect(["groq", "cloudflare", "kilo"].map((name) => PROVIDERS[name].model)).toEqual(documented);
   });
 });
 
