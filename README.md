@@ -1,4 +1,14 @@
+[![Farid Sayago, AI & Data Engineer. Why browse it when you can ask it?](docs/brand.svg)](https://sayagos.tech)
+
 # Farid Sayago — AI & Data Engineer
+
+[![Deploy](https://img.shields.io/github/actions/workflow/status/Faridsz0605/portfolio-3d/deploy.yml?branch=main&label=deploy&style=flat-square&labelColor=1a1818)](https://github.com/Faridsz0605/portfolio-3d/actions/workflows/deploy.yml)
+[![Website](https://img.shields.io/website?url=https%3A%2F%2Fsayagos.tech&label=sayagos.tech&style=flat-square&labelColor=1a1818)](https://sayagos.tech)
+[![React 19](https://img.shields.io/badge/React-19-d8b98c?logo=react&style=flat-square&labelColor=1a1818)](https://react.dev)
+[![Vite 6](https://img.shields.io/badge/Vite-6-d8b98c?logo=vite&style=flat-square&labelColor=1a1818)](https://vite.dev)
+[![Node 22+](https://img.shields.io/badge/Node-22%2B-d8b98c?logo=nodedotjs&style=flat-square&labelColor=1a1818)](https://nodejs.org)
+[![AWS CDK](https://img.shields.io/badge/AWS-CDK-d8b98c?style=flat-square&labelColor=1a1818)](infra/README.md)
+[![LLM: Cloudflare Workers AI](https://img.shields.io/badge/LLM-Workers%20AI-d8b98c?logo=cloudflare&style=flat-square&labelColor=1a1818)](docs/llm-providers.md)
 
 Bilingual (EN/ES) services site and portfolio at **[sayagos.tech](https://sayagos.tech)**: AI and data engineering services, case studies, an about page, a markdown blog, a CV download, a contact form and a chat that answers from the portfolio and cites its sources. Every URL is prerendered to HTML. Dark by default with a light toggle.
 
@@ -19,8 +29,8 @@ The diagram's source is [architecture.excalidraw](docs/diagrams/architecture.exc
 | Part | State |
 | --- | --- |
 | Site, services, case studies, deploys | live |
-| Chat agent | code merged; the site shows no chat until the [first deploy](docs/agent.md#first-deploy) steps are done |
-| Weekly blog, approved by Farid | flow built in a private repo; starts once its keys are set |
+| Chat agent | live since 2026-12-29, in English and Spanish |
+| Weekly blog, approved by Farid | set up in a private repo; no post published through it yet |
 
 ## Stack
 
