@@ -8,17 +8,17 @@ Requirement for production: the terms allow serving a public chat. Training on m
 
 ## Used by the agent
 
-Order of attempts: Kilo, Groq, Cloudflare. A provider without a stored key is skipped.
+Order of attempts: Groq, Cloudflare, Kilo. The first two do not train on messages; Kilo does, so it is only the last resort. A provider without a stored key is skipped.
 
-| | Kilo Gateway | Groq | Cloudflare Workers AI |
+| | Groq | Cloudflare Workers AI | Kilo Gateway |
 | --- | --- | --- | --- |
-| Public use | Allowed: §2.A covers making the service available through your application; you answer for your end users | Allowed: §3.1 grants use in a Customer Application with End Users (preview and beta models excluded) | Allowed under the standard terms; 10,000 free neurons a day |
-| Trains on messages | **Yes** on every free model in the catalog (`mayTrainOnYourPrompts`); Kilo also takes a perpetual licence on submitted data (§7.A) | No: inputs are not used beyond providing the service (§4.2) | No training, no retention for standard inference |
-| Free quota | Free models "subject to rate limits" (per account with a key, per IP without); numbers not published | Limits page lists 10 RPM, 100 RPD, 8K TPM, 200K TPD for `openai/gpt-oss-120b`; confirm on your account | 10,000 neurons a day |
-| OpenAI-compatible | Yes | Yes | Yes (needs the account id) |
-| Default model | `particle-ai/particle-1:free` | `openai/gpt-oss-120b` | `@cf/openai/gpt-oss-120b` |
-| ES/EN quality | Tested: 25 of 26 fact evals (the miss was a 429) | Not verified | Not verified |
-| Terms | [kilo.ai/terms](https://kilo.ai/terms), [free models](https://kilo.ai/docs/gateway/models-and-providers) | [services agreement](https://console.groq.com/docs/legal/services-agreement), [rate limits](https://console.groq.com/docs/rate-limits) | [developer platform terms](https://www.cloudflare.com/service-specific-terms-developer-platform/), [data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/), [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
+| Public use | Allowed: §3.1 grants use in a Customer Application with End Users (preview and beta models excluded) | Allowed under the standard terms; 10,000 free neurons a day | Allowed: §2.A covers making the service available through your application; you answer for your end users |
+| Trains on messages | No: inputs are not used beyond providing the service (§4.2) | No training, no retention for standard inference | **Yes** on every free model in the catalog (`mayTrainOnYourPrompts`); Kilo also takes a perpetual licence on submitted data (§7.A) |
+| Free quota | Limits page lists 10 RPM, 100 RPD, 8K TPM, 200K TPD for `openai/gpt-oss-120b`; confirm on your account | 10,000 neurons a day | Free models "subject to rate limits" (per account with a key, per IP without); numbers not published |
+| OpenAI-compatible | Yes | Yes (needs the account id) | Yes |
+| Default model | `openai/gpt-oss-120b` | `@cf/openai/gpt-oss-120b` | `particle-ai/particle-1:free` |
+| ES/EN quality | Not verified | Not verified | Tested: 25 of 26 fact evals (the miss was a 429) |
+| Terms | [services agreement](https://console.groq.com/docs/legal/services-agreement), [rate limits](https://console.groq.com/docs/rate-limits) | [developer platform terms](https://www.cloudflare.com/service-specific-terms-developer-platform/), [data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/), [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) | [kilo.ai/terms](https://kilo.ai/terms), [free models](https://kilo.ai/docs/gateway/models-and-providers) |
 
 Notes on Kilo:
 

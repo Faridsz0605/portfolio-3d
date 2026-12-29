@@ -97,8 +97,8 @@ Order matters. Until step 7 the site shows no chat, no agent case study and no A
 2. Store the keys (values never go in git, chat or shell history files):
 
    ```bash
-   read -rs KEY && aws ssm put-parameter --region us-east-1 --type SecureString --name /sayagos/llm/kilo --value "$KEY"
-   # likewise /sayagos/llm/groq and /sayagos/llm/cloudflare for the ones you use
+   read -rs KEY && aws ssm put-parameter --region us-east-1 --type SecureString --name /sayagos/llm/groq --value "$KEY"
+   # likewise /sayagos/llm/cloudflare and /sayagos/llm/kilo for the ones you use (tried in that order)
    aws ssm put-parameter --region us-east-1 --type SecureString --name /sayagos/agent/ip-hash-key --value "$(openssl rand -hex 32)"
    # Cloudflare only: its account id goes in the config (first setup: this replaces the whole config)
    aws ssm put-parameter --region us-east-1 --type String --name /sayagos/agent/config --value '{"accountId":"<id>"}'

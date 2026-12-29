@@ -6,6 +6,7 @@ import { memoryStore, mockFetch, privateKnowledge } from "../scripts/local-agent
 
 const knowledge = privateKnowledge(new URL("./fixtures/knowledge", import.meta.url).pathname);
 const QUESTION = "What did he build with Snowflake?";
+const CLOUDFLARE_URL = PROVIDERS.cloudflare.url.replace("{accountId}", "acct");
 
 const event = (body, ip = "203.0.113.7") => ({
   body: typeof body === "string" ? body : JSON.stringify(body),
@@ -42,7 +43,7 @@ describe("chat handler", () => {
     expect(result).toMatchObject({ code: 200, status: "answered" });
     expect(result.answer).toMatch(/Snowflake/);
     expect(result.sources[0].url).toBe("/work/warehouse");
-    expect(calls).toEqual([PROVIDERS.kilo.url]);
+    expect(calls).toEqual([PROVIDERS.groq.url]);
   });
   it("answers 400 to anything that is not a question", async () => {
     const { handler } = setup();
@@ -60,18 +61,19 @@ describe("chat handler", () => {
 
   it.each(["quota", "badjson", "slow"])("tries the next provider after: %s", async (kind) => {
     const { ask, calls } = setup({
-      mode: (url) => (url === PROVIDERS.kilo.url ? kind : "ok"),
-      config: { timeoutMs: 30 },
+      mode: (url) => (url === PROVIDERS.groq.url ? kind : "ok"),
+      config: { timeoutMs: 30, accountId: "acct" },
     });
     expect((await ask()).status).toBe("answered");
-    expect(calls).toEqual([PROVIDERS.kilo.url, PROVIDERS.groq.url]);
+    expect(calls).toEqual([PROVIDERS.groq.url, CLOUDFLARE_URL]);
   });
   it.each(["quota", "badjson", "slow"])("gives a fixed answer when all providers fail: %s", async (kind) => {
-    const { ask, calls } = setup({ mode: () => kind, config: { timeoutMs: 20 } });
+    const { ask, calls } = setup({ mode: () => kind, config: { timeoutMs: 20, accountId: "acct" } });
     const result = await ask();
     expect(result).toMatchObject({ code: 200, status: "fallback" });
     expect(result.sources.map((s) => s.url)).toEqual(["/services", "/about", "/#contact"]);
-    expect(calls).toHaveLength(3);
+    // Kilo trains on messages, so it is the last resort.
+    expect(calls).toEqual([PROVIDERS.groq.url, CLOUDFLARE_URL, PROVIDERS.kilo.url]);
   });
   it("does not show an invented reply, nor shop for one that passes", async () => {
     const { ask, calls } = setup({ mode: () => "invent" });
