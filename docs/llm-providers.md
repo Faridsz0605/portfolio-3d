@@ -17,7 +17,7 @@ Order of attempts: Cloudflare, OpenRouter. Neither needs a card. A provider with
 | Free quota | 10,000 neurons a day: roughly 80 questions at about 2,500 tokens in and 500 out | 50 requests a day and 20 a minute, shared by all free models |
 | OpenAI-compatible | Yes (needs the account id) | Yes |
 | Default model | `@cf/openai/gpt-oss-120b` | `particle-ai/particle-1:free` |
-| ES/EN quality | Not verified | Good when it answers (25 of 26 fact evals through another gateway), but often busy: 4 of 10 real questions answered on 2026-12-29 |
+| ES/EN quality | Good: 20 real questions on 2026-12-29, 16 answered, 4 rightly "unknown" or missing from the site, median 1.5 s | Good when it answers (25 of 26 fact evals through another gateway), but often busy: 4 of 10 real questions answered on 2026-12-29 |
 | Terms | [developer platform terms](https://www.cloudflare.com/service-specific-terms-developer-platform/), [data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/), [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) | [terms](https://openrouter.ai/terms), [free limits](https://openrouter.ai/pricing) |
 
 Notes on OpenRouter (checked on 2026-12-29):
