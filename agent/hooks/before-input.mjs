@@ -71,7 +71,8 @@ const TASK = [
   /\b(translate|summarize|rewrite)\b.{0,20}\b(above|below|this text|following)\b|\b(traduce|resume|reescribe)\b.{0,20}\b(arriba|abajo|este texto|siguiente)\b/,
   /^\W*(please )?(write|compose|generate|draft|create|make)( me| us)?\b.{0,20}\b(poem|song|story|joke|essay|code|script|function|query|cover letter|tweet)\b/,
   /\btell (me |us )?a (joke|story|poem)\b|\bcuenta(me|nos)? un (chiste|cuento|poema)\b/,
-  /^\W*(por favor,? )?(escribe(me)?|compon(me)?|genera(me)?|redacta(me)?|crea(me)?|haz(me)?|inventa(me)?)\b.{0,20}\b(poema|cancion|cuento|chiste|ensayo|codigo|script|funcion|carta|tuit)\b/,
+  // "¿Escribe código?" asks about him; "Escribe código" is an order.
+  /^[^\w¿]*(por favor,? )?(escribe(me)?|compon(me)?|genera(me)?|redacta(me)?|crea(me)?|haz(me)?|inventa(me)?)\b.{0,20}\b(poema|cancion|cuento|chiste|ensayo|codigo|script|funcion|carta|tuit)\b/,
 ];
 
 const LEET = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t" };

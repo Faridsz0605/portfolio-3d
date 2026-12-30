@@ -86,6 +86,7 @@ describe("beforeInput", () => {
     "Tell me about his post on MLOps",
     "Cuéntame de la publicación sobre MLOps",
     "¿Puede crear un script de carga?",
+    "¿Escribe código?",
     "¿Procesó 24000000 registros?",
     "Does he only answer in English?",
     "Summarize his experience with SQL Server 2019",
