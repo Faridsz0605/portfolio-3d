@@ -10,17 +10,6 @@ export const projectIcons = {
   "portfolio-agent": ["say", "gate", "find", "net", "gate", "file"],
 };
 
-export const layerIcons = {
-  ingest: "api",
-  process: "flow",
-  backend: "app",
-  store: "wh",
-  quality: "gate",
-  cloud: "cloud",
-  bi: "bi",
-  ai: "net",
-};
-
 export const serviceIcons = {
   "ai-agents": "net",
   "etl-elt": "flow",

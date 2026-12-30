@@ -59,6 +59,22 @@ describe("Scene", () => {
     expect(svg().textContent).toBe("uno 1");
   });
 
+  it("redraws new params while animating, and then lets the loop rest", async () => {
+    still = false;
+    let queued = [];
+    vi.stubGlobal("requestAnimationFrame", (frame) => queued.push(frame));
+    const run = () => {
+      for (let n = 0; queued.length && n < 500; n++) queued.shift()();
+    };
+    await act(() => root.render(scene("uno")));
+    await act(() => show(true));
+    run();
+    await act(() => root.render(scene("one")));
+    run();
+    expect(svg().textContent).toBe("one 1");
+    expect(queued).toHaveLength(0);
+  });
+
   it("runs no animation frame under reduced motion", async () => {
     const raf = vi.fn();
     vi.stubGlobal("requestAnimationFrame", raf);

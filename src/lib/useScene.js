@@ -96,13 +96,14 @@ export const useScene = (draw, params, interactive = false) => {
     };
     update.current = refresh;
 
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    const observer = new IntersectionObserver((entries) => {
+      visible = entries.at(-1).isIntersecting;
       if (!visible) {
         live.delete(piece);
         return;
       }
-      if (!seen && !still) values = { ...finalState(draw, latest.current), ...draw.from?.(latest.current) };
+      // Only the numbers that move: the params are read fresh on every frame.
+      if (!seen && !still) values = { ...draw.target(latest.current, { ...REST, turn }), ...draw.from?.(latest.current) };
       seen = true;
       if (!still) live.add(piece);
       refresh();

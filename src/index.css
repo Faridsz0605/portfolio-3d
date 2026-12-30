@@ -207,24 +207,17 @@ dd.font-display {
     }
   }
 
-  /* The stack as one line through its layers. Each row draws its own piece, so
-     the line starts at the first drawing and ends at the last. */
-  .spine > li {
-    @apply relative grid grid-cols-[56px_minmax(0,1fr)] items-center gap-x-7 gap-y-1 py-3.5 md:grid-cols-[56px_minmax(0,1fr)_minmax(0,1.7fr)];
+  /* A list and the piece that draws it, side by side; the piece stays in view. */
+  .piece-split {
+    @apply mt-10 grid items-start gap-8 lg:grid-cols-2 lg:gap-16;
   }
-  .spine > li::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 28px;
-    border-left: 1.3px solid color-mix(in srgb, var(--muted) 64%, var(--paper));
+  .piece {
+    @apply w-full max-w-[27.5rem] lg:sticky lg:top-24 lg:max-w-none;
   }
-  .spine > li:first-child::before { top: 50%; }
-  .spine > li:last-child::before { bottom: 50%; }
-  .spine svg {
-    @apply relative row-span-2 bg-paper md:row-span-1;
+  .caption {
+    @apply mt-2 text-[13px] leading-6 text-muted;
   }
+
   /* The 3D pieces. Theme tokens only, so a theme switch needs no redraw. */
   .scene {
     @apply block h-auto w-full overflow-visible;
