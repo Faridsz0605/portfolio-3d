@@ -1,6 +1,6 @@
 # Segunda mitad en 3D y ajustes de UX
 
-Estado: pendiente de aprobación de Farid. Continúa `2026-12-30-rediseno-visual-design.md` y reemplaza su decisión de dejar sobrias experiencia, certificaciones, blog y contacto.
+Estado: aprobado por Farid el 2026-12-30. Continúa `2026-12-30-rediseno-visual-design.md` y reemplaza su decisión de dejar sobrias experiencia, certificaciones, blog y contacto.
 
 ## Intención
 
@@ -23,7 +23,7 @@ Medida en el build de la rama, en español, a 1440x900 y 390x844. Carga medida e
 
 ## Diseño
 
-Referencia aprobada: `/mnt/project-files/rediseno/segunda-mitad/index.html`.
+Maqueta aprobada: `/mnt/project-files/rediseno/segunda-mitad/index.html`.
 
 | Sección | Pieza 3D | Reacciona a |
 | --- | --- | --- |
