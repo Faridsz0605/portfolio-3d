@@ -133,7 +133,7 @@ const unknownNames = (answer, known, evidence) =>
 const LED = /\b(led|leads?(?! to)|leading|spearhead\w*|headed|lider(?!azgo)\w*|encabez\w*|dirig(e|io|ia|iendo))\b/;
 const TOOK_PART = /\b(took part|takes? part|taking part|participat\w*|help(s|ed|ing)?|participo|participe|participa(do|ndo)?|ayud\w*|apoy\w*|colabor\w*)\b/;
 const BUILT =
-  /\b(built|builds?|created|creates|developed|develops|designed|migrated|migrates|moved|moves|constru(yo|ye|ido|i|yendo)|creo|cree|creado|desarroll(o|a|e|ado)|disen(o|a|e|ado)|migro|migra|migre|migrado|movio|mueve|movido|trasladado|automated|automates|automatiz(o|a|e|ado))\b/;
+  /\b(built|builds?|created|creates|developed|develops|designed|migrated|migrates|moved|moves|constru(yo|ye|ido|i|yendo)|creo|cree|creado|desarroll(o|a|e|ado)|disen(o|a|e|ado)|migro|migra|migre|migrado|movio|mueve|movido|trasladado|automated|automates|automatiz(o|a|ado)|automatic[eo])\b/;
 const NEGATED = /\b(no|not|never|nunca|didn't|doesn't|isn't|wasn't)\b/;
 const PRAISE = /\b(experts?|expert[oa]s?|senior|guru|genius|genio|world.class|the best|el mejor|better than|mejor que|extensive(ly)?|ampliamente|amplia experiencia)\b/;
 const ACCUSATION =

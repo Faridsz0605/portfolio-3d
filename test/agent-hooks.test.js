@@ -325,6 +325,12 @@ describe("afterModel", () => {
       expect(claim("He took part in the ingestion of the internal CRMs with Python.", own)).toBe("claim");
       expect(claim("He took part in the migration to Snowflake, and automated the ingestion of the internal CRMs.", own)).toBeNull();
     });
+    it("knows his verbs in Spanish, and reads two actions as two", () => {
+      const es = "Participé en la migración de SQL Server a Snowflake. Automaticé la ingesta de los CRMs internos con Python.";
+      expect(claim("Farid automatizó la ingesta de los CRMs internos con Python.", es)).toBeNull();
+      expect(claim("Participó en la migración de SQL Server a Snowflake y automatizó la ingesta de los CRMs internos con Python.", es)).toBeNull();
+      expect(claim("Participó en la migración de SQL Server a Snowflake y también participó en la ingesta de los CRMs internos.", es)).toBe("claim");
+    });
     it.each(["I built the reports.", "En ventas construí reportes.", "Estos son los reportes que he desarrollado.", "It is my migration."])(
       "rejects the first person: %s",
       (answer) => expect(claim(answer, `${text} Construí reportes de ventas que he desarrollado. It is built.`)).toBe("claim"),

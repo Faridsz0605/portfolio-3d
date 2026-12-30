@@ -29,9 +29,14 @@ export const toolsNamed = (text, tools) => {
 const figures = (text) =>
   (normalize(text).replace(/\b(dp|saa|az|pl)-?\w*\d+\b/g, " ").match(/\d+/g) ?? []).filter((n) => n.length > 1 && !/^(19|20)\d\d$/.test(n));
 
+// A verb that starts another thing he did: "participó en A y automatizó B".
+const NEXT = /\s+(?:and|y|e)\s+(?=(?:also\s+|también\s+)?(?:(?:took|led|built|created|designed|developed|automated|replaced|deployed|saved|processed)\s|\p{L}{3,}(?:ó|ió)\s))/iu;
+
 /** Sentences, cut again where they move on to another thing he did ("..., and", "y en"). */
 export const clauses = (text) =>
-  sentencesOf(text).flatMap((s) => s.split(/,\s+(?:and|y|e|while|mientras)\s+|\s+(?:and|y|e)\s+(?=(?:at|in|en)\s)/i)).filter(Boolean);
+  sentencesOf(text).flatMap((s) => s.split(/,\s+(?:and|y|e|while|mientras)\s+|\s+(?:and|y|e)\s+(?=(?:at|in|en)\s)/i))
+    .flatMap((s) => s.split(NEXT))
+    .filter(Boolean);
 
 /** What a clause can be about, each with a test for it and the texts that belong to it. */
 const anchorsIn = (chunks, tools) => {

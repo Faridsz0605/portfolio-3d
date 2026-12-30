@@ -30,6 +30,7 @@ describe("misplaced", () => {
     "He handled 24M+ records for several teams, and holds AWS SAA-C03.",
     "At Universidad Acme he built the foreign trade pipeline with Python.",
     "He uses Snowflake, Python and AWS.",
+    "He took part in the migration of SQL Server to Snowflake and automated CRM ingestion with Python.",
     "He works with SQL Server at Northwind and in the university with Polars.",
   ])("accepts %s", (answer) => expect(misplaced(answer, site)).toEqual([]));
   it("says nothing without the site's lists", () => {
