@@ -2,7 +2,7 @@
 // figure may only name the tools that some source uses together with it. It knows the
 // site's chunks by their ids: stack:* lists the tools, experience:* and project:* say
 // what was done where.
-import { normalize, terms, words } from "../text.mjs";
+import { normalize, sentencesOf, terms, words } from "../text.mjs";
 import { mentions } from "./before-input.mjs";
 
 const idStarts = (...kinds) => (chunk) => kinds.some((kind) => chunk.id?.startsWith(`${kind}:`));
@@ -29,7 +29,9 @@ export const toolsNamed = (text, tools) => {
 const figures = (text) =>
   (normalize(text).replace(/\b(dp|saa|az|pl)-?\w*\d+\b/g, " ").match(/\d+/g) ?? []).filter((n) => n.length > 1 && !/^(19|20)\d\d$/.test(n));
 
-const clauses = (text) => text.split(/(?<=[.!?;\n])\s+|,\s+(?:and|y|e|while|mientras)\s+|;\s*/i).filter(Boolean);
+/** Sentences, cut again where they move on to another thing he did ("..., and", "y en"). */
+export const clauses = (text) =>
+  sentencesOf(text).flatMap((s) => s.split(/,\s+(?:and|y|e|while|mientras)\s+|\s+(?:and|y|e)\s+(?=(?:at|in|en)\s)/i)).filter(Boolean);
 
 /** What a clause can be about, each with a test for it and the texts that belong to it. */
 const anchorsIn = (chunks, tools) => {
@@ -61,7 +63,7 @@ export const misplaced = (answer, chunks) => {
   const { companies, projects } = anchorsIn(chunks, tools);
   const places = chunks.filter(idStarts("experience", "project"));
   // Summaries and lists speak of several projects at once: there, only one sentence counts.
-  const sentences = (list) => list.flatMap((c) => c.text.split(/(?<=[.!?;\n])\s+|\n/));
+  const sentences = (list) => list.flatMap((c) => c.text.split("\n").flatMap(sentencesOf));
   const loose = sentences(chunks.filter((c) => !places.includes(c)));
   const jobs = sentences(chunks.filter(idStarts("experience")));
 

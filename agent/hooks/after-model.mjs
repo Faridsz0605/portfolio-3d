@@ -2,8 +2,8 @@
 // sources it was given, and states no figure, date, name or link missing from them.
 // It also stops the false sentences that would hurt most: leading what he only took part
 // in, praise nobody wrote, and accusations. Other false sentences made of true words pass.
-import { foreign, normalize, terms, words } from "../text.mjs";
-import { misplaced } from "./attribution.mjs";
+import { foreign, normalize, sentencesOf, terms, words } from "../text.mjs";
+import { clauses, misplaced } from "./attribution.mjs";
 import { mentions } from "./before-input.mjs";
 
 const MAX_ANSWER = 1200;
@@ -133,22 +133,31 @@ const unknownNames = (answer, known, evidence) =>
 const LED = /\b(led|leads?(?! to)|leading|spearhead\w*|headed|lider(?!azgo)\w*|encabez\w*|dirig(e|io|ia|iendo))\b/;
 const TOOK_PART = /\b(took part|takes? part|taking part|participat\w*|help(s|ed|ing)?|participo|participe|participa(do|ndo)?|ayud\w*|apoy\w*|colabor\w*)\b/;
 const BUILT =
-  /\b(built|builds?|created|creates|developed|develops|designed|migrated|migrates|moved|moves|constru(yo|ye|ido|i|yendo)|creo|cree|creado|desarroll(o|a|e|ado)|disen(o|a|e|ado)|migro|migra|migre|migrado|movio|mueve|movido|trasladado)\b/;
+  /\b(built|builds?|created|creates|developed|develops|designed|migrated|migrates|moved|moves|constru(yo|ye|ido|i|yendo)|creo|cree|creado|desarroll(o|a|e|ado)|disen(o|a|e|ado)|migro|migra|migre|migrado|movio|mueve|movido|trasladado|automated|automates|automatiz(o|a|e|ado))\b/;
 const NEGATED = /\b(no|not|never|nunca|didn't|doesn't|isn't|wasn't)\b/;
 const PRAISE = /\b(experts?|expert[oa]s?|senior|guru|genius|genio|world.class|the best|el mejor|better than|mejor que|extensive(ly)?|ampliamente|amplia experiencia)\b/;
 const ACCUSATION =
   /\b(fired|sacked|laid off|dismissed|stole|steals?|stolen|fraud|scam\w*|liar|criminal|illegal\w*|incompetent|worst|terrible|useless|lazy|hates?|despidieron|despedido|echaron|robo|fraude|estafa\w*|mentiroso|delincuente|ilegal\w*|incompetente|el peor|pesimo|inutil|perezoso|odi[oa])\b/;
 
-const sentences = (text) => text.split(/(?<=[.!?;\n])\s+/);
+// He is spoken about in the third person; the sources are written in the first.
+const NOT_FIRST_PERSON = new Set("aquí allí ahí así sí qué porqué café josé".split(" "));
+const firstPerson = (text) => {
+  const said = text.replace(/["“«][^"”»]*["”»]/g, " "); // a quoted title may say "I"
+  if (/\bI(?:'|’|\b)|\b[Mm]y\b|\b(yo|soy|mis?)\b/u.test(said)) return true;
+  if (/\bhe (\p{L}+(ado|ido)|hecho|visto|escrito|puesto)\b/iu.test(said)) return true;
+  return (said.toLowerCase().match(/\p{L}+[éí](?!\p{L})/gu) ?? []).some((w) => !NOT_FIRST_PERSON.has(w));
+};
 
-/** Words that claim more, or worse, about him than the sources do. */
+const partIn = (verb) => verb && `${verb} (there he took part, he did not do it alone)`;
+
+/** Words that claim more, less or worse about him than the sources do. */
 const unknownClaims = (answer, chunks) => {
-  const evidence = chunks.flatMap((c) => sentences(c.text));
+  const evidence = chunks.flatMap((c) => c.text.split("\n").flatMap(sentencesOf));
   const source = normalize(evidence.join(" "));
   const saying = (verb) => evidence.filter((s) => verb.test(normalize(s)));
   const [led, tookPart] = [LED, TOOK_PART].map(saying);
   const built = saying(BUILT).filter((s) => !tookPart.includes(s));
-  return sentences(answer).flatMap((sentence) => {
+  return clauses(answer).flatMap((sentence) => {
     const clean = normalize(sentence);
     const found = [clean.match(ACCUSATION)?.[0]];
     const overstated = []; // the word may be in the sources, about something else
@@ -160,7 +169,12 @@ const unknownClaims = (answer, chunks) => {
       const closest = (list) => Math.max(0, ...list.map(shared));
       if (closest(led) < 2) overstated.push(clean.match(LED)?.[0]);
       // "He built the migration" when the closest source says he took part in it.
-      if (!TOOK_PART.test(clean) && closest(tookPart) >= 2 && closest(tookPart) > closest(built)) overstated.push(clean.match(BUILT)?.[0]);
+      if (!TOOK_PART.test(clean) && closest(tookPart) >= 2 && closest(tookPart) > closest(built)) overstated.push(partIn(clean.match(BUILT)?.[0]));
+      // And the reverse: "he took part in" what he did himself.
+      const own = Math.max(closest(built), closest(led));
+      if (TOOK_PART.test(clean) && !BUILT.test(clean) && !LED.test(clean) && own >= 2 && own > closest(tookPart)) {
+        overstated.push(`${clean.match(TOOK_PART)[0]} (there he did the work himself)`);
+      }
     }
     return [...found.filter((word) => word && !mentions(source, word)), ...overstated.filter(Boolean)];
   });
@@ -198,7 +212,7 @@ const unsupportedIn = (answer, { chunks, vocabulary: everything = [] }) => {
       (x) => !supported.has(AMOUNTS.get(x) ?? x),
     ),
     names: unknownNames(answer, known, evidence),
-    claims: unknownClaims(answer, chunks),
+    claims: [...unknownClaims(answer, chunks), ...(firstPerson(answer) ? ["the first person (say \"he\" or \"Farid\")"] : [])],
     mixed: misplaced(answer, everything),
   };
 };
@@ -255,7 +269,7 @@ export const review = (reply, context) => {
   if (fault === "sources") return { fault, unsupported: [] };
   if (!FIXABLE.includes(fault)) return { fault };
 
-  const parts = reply.answer.split(/(?<=[.!?])\s+(?=[\p{Lu}¿¡])/u);
+  const parts = sentencesOf(reply.answer);
   // "Sure!" or "No." answers nothing alone: it stays with the sentence after it.
   while (parts.length > 1 && words(parts[0]).length < 5) parts.splice(0, 2, `${parts[0]} ${parts[1]}`);
   const [first, ...rest] = parts;

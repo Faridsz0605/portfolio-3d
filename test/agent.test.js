@@ -154,6 +154,12 @@ describe("chat handler", () => {
       expect((await ask()).status).toBe("unknown");
       expect(inputs.map((i) => i.messages.map((m) => m.role))).toEqual([["user"], ["user", "assistant", "user"]]);
     });
+    it("asks for the correction in the language of the question", async () => {
+      const text = JSON.stringify({ status: "answered", answer: "Farid trabajó en Initech con los datos.", sources: ["fact:warehouse"] });
+      const { inputs, handler } = withBedrock(says(text));
+      await handler(event({ message: "¿Qué ha construido con Snowflake?", locale: "es" }));
+      expect(inputs[1].messages[2].content[0].text).toMatch(/in Spanish/);
+    });
     it("asks once for valid sources", async () => {
       const reply = (id) => JSON.stringify({ status: "answered", answer: "He used Snowflake.", sources: [id] });
       let n = 0;

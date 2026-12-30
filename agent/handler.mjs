@@ -140,7 +140,7 @@ export const createHandler = (deps) => async (event) => {
         // must not be asked for again until one slips through.
         const corrected = result.unsupported && !tooLate() ? result.fault : undefined;
         if (corrected) {
-          output = await askModel(correctionFor(output, result.unsupported, sources.map((c) => c.id)));
+          output = await askModel(correctionFor(output, result.unsupported, sources.map((c) => c.id), locale));
           result = output.status === "answered" ? review(output, context) : {};
         }
         const info = { provider: name, ...(corrected && { corrected }), ...(result.trimmed && { trimmed: result.trimmed }) };

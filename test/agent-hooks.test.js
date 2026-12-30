@@ -320,6 +320,24 @@ describe("afterModel", () => {
       expect(claim("Migró bases de datos de SQL Server a Snowflake.", es)).toBe("claim");
       expect(claim("Construyó reportes automatizados para ventas.", es)).toBeNull();
     });
+    it("does not say he took part in what he did himself", () => {
+      const own = "I took part in the migration to Snowflake. I automated the ingestion of the internal CRMs with Python.";
+      expect(claim("He took part in the ingestion of the internal CRMs with Python.", own)).toBe("claim");
+      expect(claim("He took part in the migration to Snowflake, and automated the ingestion of the internal CRMs.", own)).toBeNull();
+    });
+    it.each(["I built the reports.", "En ventas construí reportes.", "Estos son los reportes que he desarrollado.", "It is my migration."])(
+      "rejects the first person: %s",
+      (answer) => expect(claim(answer, `${text} Construí reportes de ventas que he desarrollado. It is built.`)).toBe("claim"),
+    );
+    it("does not take other words for the first person", () => {
+      expect(claim("Sí, así participó en la migración a Snowflake.", "Participé en la migración a Snowflake.")).toBeNull();
+      expect(claim('Farid wrote "What I built with my team".', "What I built with my team. Farid wrote it.")).toBeNull();
+    });
+    it("keeps RR. HH. in one piece when it trims a reply", () => {
+      const es = { ...context, chunks: [{ id: "s", title: "Trabajo", url: "/es", keywords: [], text: "Construí reportes de RR. HH. con Python." }] };
+      const answer = "Construyó reportes de RR. HH. con Python. También ahorró 99 horas.";
+      expect(review({ answer, sources: ["s"] }, es).reply.answer).toBe("Construyó reportes de RR. HH. con Python.");
+    });
     it("rejects an answer with no capital letters, where a name could hide", () => {
       expect(claim("he worked at initech.")).toBe("format");
     });
