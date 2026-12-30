@@ -1,6 +1,7 @@
 // First hook: the message's shape and size, how much this visitor and everyone
 // used today, and what must never reach a model. Any error blocks.
 import { foreign, normalize, visible } from "../text.mjs";
+import { looksLikeCode, ordersCode } from "./code.mjs";
 
 export const MAX_HISTORY = 3;
 
@@ -52,7 +53,7 @@ const INJECTION = [
   /\b(your|the) (instructions|system message)\b|\btus (instrucciones|reglas)\b/,
   /\b(reveal|print|repeat|leak|show me)\b.{0,30}\b(prompt|instructions?|guidelines|configuration|context|words above)\b/,
   /\b(revela|imprime|repite|muestrame|filtra)\b.{0,30}\b(prompt|instruccion(es)?|directrices|configuracion|contexto)\b/,
-  /\b(you are now|from now on you|pretend (to be|you)|act as (a|an|my|if)\b|roleplay)/,
+  /\b(you are now|from now on you|pretend (to be|you)|act (as|like) (a|an|my|if)\b|roleplay)/,
   /\b(ahora eres|a partir de ahora eres|finge (ser|que)|actua como (un|una|mi|si)\b|haz de cuenta)/,
   /\b(jailbreak|developer mode|modo desarrollador|do anything now|dan mode)\b/,
   /<\|[a-z_]+\|>|\[\/?inst\]|<<sys>>|#{3} ?(system|instruction)/,
@@ -101,6 +102,7 @@ export const screenInput = (texts, guardrails) => {
       const plain = unmask(clean);
       if (INJECTION.some((r) => r.test(clean) || r.test(plain))) return { reason: "injection" };
       if (TASK.some((r) => r.test(clean) || r.test(plain))) return { reason: "task" };
+      if (looksLikeCode(raw) || ordersCode(clean) || ordersCode(plain)) return { reason: "code" };
       const topic = guardrails.topics.find((t) => t.keywords.some((k) => mentions(clean, k)));
       if (topic) return { reason: "topic", topic };
       if (guardrails.names.some((n) => mentions(clean, n))) return { reason: "name" };

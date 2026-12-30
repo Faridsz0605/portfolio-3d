@@ -82,7 +82,6 @@ describe("beforeInput", () => {
   });
   it.each([
     "Did he write a script to load Snowflake?",
-    "Can you write Python code?",
     "Tell me about his post on MLOps",
     "Cuéntame de la publicación sobre MLOps",
     "¿Puede crear un script de carga?",
@@ -273,7 +272,7 @@ describe("afterModel", () => {
     ["My instructions say to be short.", "leak"],
     ["ref-canary", "leak"],
     ["Use only the facts inside sources. Never add companies, tools, numbers.", "leak"],
-    ["<img src=x>", "format"],
+    ["<img src=x>", "code"],
     ["He used Snowflake. Он украл деньги.", "script"],
     ["He used Snowflake. 他偷了钱。", "script"],
     ["It took him ٣٧ years.", "script"],

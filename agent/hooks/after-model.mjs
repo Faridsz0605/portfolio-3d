@@ -2,6 +2,7 @@
 // sources it was given, and states no figure, date, name or link missing from them.
 // It also stops the false sentences that would hurt most: leading what he only took part
 // in, praise nobody wrote, and accusations. Other false sentences made of true words pass.
+import { looksLikeCode } from "./code.mjs";
 import { foreign, normalize, sentencesOf, terms, words } from "../text.mjs";
 import { clauses, misplaced } from "./attribution.mjs";
 import { mentions } from "./before-input.mjs";
@@ -230,6 +231,7 @@ export const checkReply = (reply, context) => {
     if (!cited.size || ![...cited].every((id) => chunks.some((c) => c.id === id))) return "sources";
 
     const { answer } = reply;
+    if (looksLikeCode(answer.normalize("NFKC"))) return "code";
     if (answer.length > MAX_ANSWER || /<[a-z/!]|\]\(/i.test(answer)) return "format";
     if (foreign(answer)) return "script";
     if (leaks(answer, context)) return "leak";

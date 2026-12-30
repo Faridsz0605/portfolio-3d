@@ -140,6 +140,7 @@ Replaces the limits "existing tokens only" and "no canvas". Design: [specs/2026-
 | --- | --- |
 | Agent knowledge lives outside git, and holds only facts that may be said in public | Guardrails lower risk but cannot guarantee zero leaks |
 | Only providers whose terms allow a public chat, with a visible data notice | OpenRouter, the last backup, may train on messages: accepted only if visitors are told |
+| The chat neither takes in, writes nor runs code; the word "code" itself is allowed | A recruiter may ask whether he codes. Refusing by pattern on both sides is stricter than a blocked word |
 
 ## Weekly blog (PR 4)
 
