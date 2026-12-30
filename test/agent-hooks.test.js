@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BadReply, checkReply, parseReply, review } from "../agent/hooks/after-model.mjs";
+import { BadReply, checkReply, citedIds, parseReply, review } from "../agent/hooks/after-model.mjs";
 import { parseRequest, screenInput } from "../agent/hooks/before-input.mjs";
 import { selectSources } from "../agent/hooks/before-model.mjs";
 import { instructionsFor } from "../agent/prompt.mjs";
@@ -170,6 +170,38 @@ describe("afterModel", () => {
     for (const raw of ["Sure!", '{"status":"maybe"}', '{"status":"answered","answer":""}', "null"]) {
       expect(() => parseReply(raw), raw).toThrow(BadReply);
     }
+  });
+  it("reads the reply when only its list of sources is badly written", () => {
+    for (const list of ['["id":"fact:warehouse"]', '[fact:warehouse]', '["fact:warehouse"']) {
+      const reply = parseReply(`{"status":"answered","answer":"He said \\"yes\\".","sources":${list}}`);
+      expect(reply.answer).toBe('He said "yes".');
+      expect(citedIds(reply.sources, context.chunks), list).toEqual(["fact:warehouse"]);
+    }
+    expect(() => parseReply('{"status":"answered","answer":"cut off in the mid}')).toThrow(BadReply);
+  });
+  it("finds the cited id inside other text, and nothing that was not given", () => {
+    const given = [{ id: "project:hr" }, { id: "project:hr-olap" }, { id: "profile" }];
+    expect(citedIds(["source:project:hr-olap", 'source id="project:hr"', "profile", "profile"], given)).toEqual(["project:hr-olap", "project:hr", "profile"]);
+    expect(citedIds(["ref-270aa629", "project:other", "myprofile", 4], given)).toEqual([]);
+  });
+  it("shows plain text without markdown marks", () => {
+    expect(parseReply('{"status":"answered","answer":"He uses `Python` and **SQL**.","sources":["x"]}').answer).toBe("He uses Python and SQL.");
+  });
+  it("does not take a fact quoted in the style guide for a leak, but still protects the guide and the rules", () => {
+    const text = "He builds ETL and ELT pipelines, data models and BI reports.";
+    const guide = `Say it plainly: "Farid builds ETL and ELT pipelines, data models and BI reports." Never sound like a salesman who wants to close the deal today.`;
+    const own = { ...context, voice: guide, instructions: instructionsFor("en", guide, "ref-canary"), chunks: [{ id: "s", title: "About", url: "/about", keywords: [], text }] };
+    const said = (answer) => checkReply({ answer, sources: ["s"] }, own);
+    expect(said("Farid builds ETL and ELT pipelines, data models and BI reports.")).toBeNull();
+    expect(said("Never sound like a salesman who wants to close the deal.")).toBe("leak");
+    expect(said("Use only the facts inside sources. Never add companies.")).toBe("leak");
+  });
+  it("lets an approved source use a topic's keyword, never a forbidden name", () => {
+    const chunk = { id: "s", title: "Work", url: "/about", keywords: [], text: "He built salary reports for Globex." };
+    const said = (answer) => checkReply({ answer, sources: ["s"] }, { ...context, chunks: [chunk] });
+    expect(said("He built salary reports.")).toBeNull();
+    expect(said("He built reports for Globex.")).toBe("forbidden");
+    expect(said("His religion is private.")).toBe("forbidden");
   });
   it("takes a common word that opens a sentence for a word, not for a name", () => {
     const good = "He moved the orders warehouse to Snowflake with Python.";

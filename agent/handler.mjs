@@ -9,7 +9,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 
 import { ANSWERS, defaultSources } from "./answers.mjs";
-import { BadReply, parseReply, review } from "./hooks/after-model.mjs";
+import { BadReply, citedIds, parseReply, review } from "./hooks/after-model.mjs";
 import { parseRequest, screenInput, withinTotalLimit, withinVisitorLimit } from "./hooks/before-input.mjs";
 import { selectSources } from "./hooks/before-model.mjs";
 import { correctionFor, instructionsFor, messagesFor } from "./prompt.mjs";
@@ -109,7 +109,7 @@ export const createHandler = (deps) => async (event) => {
     const instructions = instructionsFor(locale, voice, canary);
     const messages = messagesFor(instructions, sources, request);
 
-    const context = { chunks: sources, vocabulary: chunks, guardrails, instructions, canary };
+    const context = { chunks: sources, vocabulary: chunks, guardrails, instructions, voice, canary };
     const timeLeft = () => Math.min(config.timeoutMs, DEADLINE_MS - (now() - started));
     const tooLate = () => timeLeft() < Math.min(MIN_ATTEMPT_MS, config.timeoutMs);
 
@@ -131,16 +131,16 @@ export const createHandler = (deps) => async (event) => {
         const askModel = async (extra = []) => {
           const output = parseReply(await call([...messages, ...extra]));
           if (output.status === "answered" && languageOf(output.answer, locale) !== locale) throw new BadReply("wrong language");
-          return output;
+          return output.sources ? { ...output, sources: citedIds(output.sources, sources) } : output;
         };
 
         let output = await askModel();
         let result = output.status === "answered" ? review(output, context) : {};
-        // One chance to correct a figure or name, never more: a reply that invents
+        // One chance to correct a figure, name, claim or source, never more: a reply that invents
         // must not be asked for again until one slips through.
         const corrected = result.unsupported && !tooLate() ? result.fault : undefined;
         if (corrected) {
-          output = await askModel(correctionFor(output, result.unsupported));
+          output = await askModel(correctionFor(output, result.unsupported, sources.map((c) => c.id)));
           result = output.status === "answered" ? review(output, context) : {};
         }
         const info = { provider: name, ...(corrected && { corrected }), ...(result.trimmed && { trimmed: result.trimmed }) };

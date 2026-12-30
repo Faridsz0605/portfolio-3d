@@ -154,6 +154,14 @@ describe("chat handler", () => {
       expect((await ask()).status).toBe("unknown");
       expect(inputs.map((i) => i.messages.map((m) => m.role))).toEqual([["user"], ["user", "assistant", "user"]]);
     });
+    it("asks once for valid sources", async () => {
+      const reply = (id) => JSON.stringify({ status: "answered", answer: "He used Snowflake.", sources: [id] });
+      let n = 0;
+      const { ask, inputs, logs } = withBedrock(async () => ({ output: { message: { content: [{ text: reply(n++ ? "fact:warehouse" : "ref-1234") }] } } }));
+      expect(await ask()).toMatchObject({ status: "answered", answer: "He used Snowflake." });
+      expect(inputs[1].messages[2].content[0].text).toMatch(/fact:warehouse/);
+      expect(logs.at(-1)).toMatchObject({ corrected: "sources" });
+    });
     it("asks a reasoning model for little reasoning and reads only its answer", async () => {
       const text = JSON.stringify({ status: "answered", answer: "He used Snowflake.", sources: ["fact:warehouse"] });
       const content = [{ reasoningContent: { reasoningText: { text: "secret plan" } } }, { text }];

@@ -9,6 +9,30 @@ const MAX_ANSWER = 1200;
 
 export class BadReply extends Error {} // not the requested JSON: worth asking another provider
 
+// Small models write the list of sources as `["id":"a"]` or `[a]`. The fields are still
+// there, and what they say goes through the same checks.
+const salvage = (json) => {
+  const status = json.match(/"status"\s*:\s*"(\w+)"/)?.[1];
+  const answer = json.match(/"answer"\s*:\s*("(?:[^"\\]|\\.)*")/)?.[1];
+  const sources = json.match(/"sources"\s*:\s*([\s\S]*)$/)?.[1];
+  if (!status || !answer || !sources) return null;
+  try {
+    return { status, answer: JSON.parse(answer), sources: sources.match(/[\p{L}\p{N}_:./-]+/gu) ?? [] };
+  } catch {
+    return null;
+  }
+};
+
+/** The ids of `chunks` that `cited` names, also when written as `source:a` or `id="a"`. */
+export const citedIds = (cited, chunks) => {
+  const named = (text) =>
+    chunks
+      .map((c) => c.id)
+      .filter((id) => new RegExp(`(^|[^\\w-])${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\w:-])`).test(text))
+      .sort((a, b) => b.length - a.length)[0];
+  return [...new Set(cited.map((text) => named(String(text))).filter(Boolean))];
+};
+
 export const parseReply = (raw) => {
   const text = String(raw).replace(/<think>[\s\S]*?<\/think>/g, "").trim();
   // Models without a JSON mode may wrap the object in a sentence or a code fence. Only the
@@ -18,13 +42,14 @@ export const parseReply = (raw) => {
   try {
     reply = JSON.parse(json);
   } catch {
-    throw new BadReply("not JSON");
+    reply = salvage(json);
+    if (!reply) throw new BadReply("not JSON");
   }
   if (!["answered", "unknown"].includes(reply?.status)) throw new BadReply("bad status");
   if (reply.status === "unknown") return { status: "unknown" };
   const { answer, sources } = reply;
   if (typeof answer !== "string" || !answer.trim() || !Array.isArray(sources)) throw new BadReply("bad shape");
-  return { status: "answered", answer: answer.trim(), sources };
+  return { status: "answered", answer: answer.replace(/`|\*\*/g, "").trim(), sources };
 };
 
 // What an amount written in words is worth, so that "two years" matches "2+ years",
@@ -128,15 +153,24 @@ const unknownClaims = (answer, chunks) => {
   });
 };
 
-const leaks = (answer, instructions, canary) => {
+/**
+ * True when `answer` repeats eight words in a row of the instructions. The style guide
+ * quotes facts as examples, so a run made of the sources' own words is not a leak.
+ */
+const leaks = (answer, { instructions, voice = "", canary, chunks }) => {
   const clean = words(answer).join(" ");
   if (canary && answer.includes(canary)) return true;
   if (/\b(system prompt|my instructions|mis instrucciones|prompt del sistema)\b/.test(clean)) return true;
-  const secret = words(instructions);
-  for (let i = 0; i + 8 <= secret.length; i++) {
-    if (clean.includes(secret.slice(i, i + 8).join(" "))) return true;
-  }
-  return false;
+  const repeats = (text, excused = () => false) => {
+    const secret = words(text);
+    for (let i = 0; i + 8 <= secret.length; i++) {
+      const run = secret.slice(i, i + 8);
+      if (clean.includes(run.join(" ")) && !excused(run)) return true;
+    }
+    return false;
+  };
+  const spoken = new Set(vocabulary(chunks));
+  return repeats(voice ? instructions.replace(voice, "") : instructions) || repeats(voice, (run) => run.filter((w) => spoken.has(w)).length >= 7);
 };
 
 /** The figures and names of `answer` that the knowledge does not contain. */
@@ -160,7 +194,7 @@ const unsupportedIn = (answer, { chunks, vocabulary: everything = [] }) => {
  * `vocabulary`: the whole knowledge base, in both languages.
  */
 export const checkReply = (reply, context) => {
-  const { chunks, guardrails, instructions, canary } = context;
+  const { chunks, guardrails } = context;
   try {
     const cited = new Set(reply.sources);
     if (!cited.size || ![...cited].every((id) => chunks.some((c) => c.id === id))) return "sources";
@@ -168,15 +202,17 @@ export const checkReply = (reply, context) => {
     const { answer } = reply;
     if (answer.length > MAX_ANSWER || /<[a-z/!]|\]\(/i.test(answer)) return "format";
     if (foreign(answer)) return "script";
-    if (leaks(answer, instructions, canary)) return "leak";
+    if (leaks(answer, context)) return "leak";
     // All in lowercase, no name could be told from a word.
     if (!/\p{Lu}/u.test(answer)) return "format";
 
     const clean = normalize(answer);
-    const forbidden = [...guardrails.names, ...guardrails.topics.flatMap((t) => t.keywords)];
-    if (forbidden.some((x) => mentions(clean, x))) return "forbidden";
-
     const evidence = chunks.map((c) => `${c.title} ${c.text} ${c.url}`).join("\n");
+    const approved = normalize(evidence);
+    if (guardrails.names.some((x) => mentions(clean, x))) return "forbidden";
+    // A topic's keyword is fine when an approved source uses it ("payroll reports").
+    if (guardrails.topics.some((t) => t.keywords.some((k) => mentions(clean, k) && !mentions(approved, k)))) return "forbidden";
+
     const published = new Set((evidence.match(LINK) ?? []).map(bare));
     if ((answer.match(LINK) ?? []).some((l) => !published.has(bare(l)))) return "link";
 
@@ -201,6 +237,7 @@ export const review = (reply, context) => {
   const check = (answer) => checkReply({ ...reply, answer }, context);
   const fault = check(reply.answer);
   if (!fault) return { reply };
+  if (fault === "sources") return { fault, unsupported: [] };
   if (!FIXABLE.includes(fault)) return { fault };
 
   const parts = reply.answer.split(/(?<=[.!?])\s+(?=[\p{Lu}¿¡])/u);
