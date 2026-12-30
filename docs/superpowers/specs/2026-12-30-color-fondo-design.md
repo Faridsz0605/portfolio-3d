@@ -17,7 +17,7 @@ Maqueta: `/mnt/project-files/rediseno/color/` (`assets/color.css`, `assets/color
 | Listo para usar | `--ready` (también `--signal`) | `#e6bd74` | `#7a5210` |
 
 - El color siempre dice en qué etapa está el dato, nunca adorna. `--muted` pasa a `#cfc8bf` en oscuro y `#45403a` en claro para leerse sobre el fondo.
-- **Fondo:** un canvas fijo detrás de todo. Cinco fuentes bajan con la página, se unen en tres procesos y terminan en una salida; el color avanza de etapa con la profundidad. Paquetes más brillantes recorren los tubos. Detrás del texto baja al 50 %; en móvil, a la mitad en todo el ancho.
+- **Fondo:** un canvas fijo detrás de todo. Cinco fuentes bajan con la página, se unen en tres procesos y terminan en una salida; el color avanza de etapa con la profundidad. Paquetes más brillantes recorren los tubos. Detrás del texto baja al 36 % en oscuro y al 18 % en claro, lo que pide el contraste; en móvil, igual en todo el ancho.
 - **Cuerpo:** iconos, lámina y piezas 3D con relleno de su etapa. Pipelines, servicios, métricas y formulario sobre paneles translúcidos. Botón principal en `--ready`.
 
 ## Enfoques considerados
