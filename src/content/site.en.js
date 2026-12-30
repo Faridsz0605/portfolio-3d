@@ -402,6 +402,7 @@ const site = {
   contact: {
     kicker: "Contact",
     title: "Let's talk",
+    caption: "Your message comes together with each field.",
     intro:
       "I'm open to AI and data engineering projects, roles and collaborations. Write to me and I'll reply as soon as I can.",
     form: {

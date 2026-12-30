@@ -401,6 +401,7 @@ const site = {
   breadcrumbs: { home: "Inicio", label: "Ruta de navegación" },
   contact: {
     kicker: "Contacto",
+    caption: "Tu mensaje se arma con cada campo.",
     title: "Hablemos",
     intro:
       "Estoy abierto a roles de data engineering y colaboraciones. Escríbeme y respondo apenas pueda.",
