@@ -21,7 +21,7 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: still }));
   vi.stubGlobal("requestAnimationFrame", (frame) => queued.push(frame));
   vi.stubGlobal("cancelAnimationFrame", (id) => (queued[id - 1] = null));
-  ctx = { clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() { strokes.push(this.strokeStyle); } };
+  ctx = { clearRect() {}, drawImage() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() { strokes.push(this.strokeStyle); } };
   vi.spyOn(window.HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx);
   document.body.innerHTML = '<div id="root"></div>';
   root = createRoot(document.getElementById("root"));

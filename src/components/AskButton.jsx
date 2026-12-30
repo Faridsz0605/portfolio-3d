@@ -34,7 +34,7 @@ const AskButton = () => {
     <button
       type="button"
       onClick={goToChat}
-      className="fixed bottom-4 right-4 z-40 inline-flex min-h-12 items-center border border-ink bg-ink px-6 text-xs font-semibold uppercase tracking-[0.18em] text-paper md:bottom-6 md:right-6"
+      className="fixed bottom-4 right-4 z-40 inline-flex min-h-12 items-center border border-ready bg-ready px-6 text-xs font-semibold uppercase tracking-[0.18em] text-paper md:bottom-6 md:right-6"
     >
       {t.chat.send}
     </button>

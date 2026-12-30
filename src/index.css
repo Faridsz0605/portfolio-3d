@@ -127,11 +127,22 @@ dd.font-display {
   }
 
   .btn-primary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 border border-ink px-7 text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-200 bg-ink text-paper hover:bg-transparent hover:text-ink;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 border px-7 text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-200 text-paper hover:bg-transparent hover:text-ink;
+    @apply border-ready bg-ready;
   }
 
   .btn-ghost {
     @apply inline-flex min-h-12 items-center justify-center gap-2 border border-ink px-7 text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-200 text-ink hover:bg-ink hover:text-paper;
+  }
+
+  /* A translucent tray over the background. No backdrop filter: the background is
+     already soft, and filtering something animated on every frame is costly. */
+  .panel {
+    @apply border border-line;
+    background: color-mix(in srgb, var(--surface) 62%, transparent);
+  }
+  .panel-stage {
+    border-top: 3px solid var(--tone);
   }
 
   /* Underlined link, like the reference's inline links. At least 24px to hit. */
@@ -154,7 +165,8 @@ dd.font-display {
   .field input,
   .field textarea,
   .field select {
-    @apply w-full border border-line bg-transparent px-4 py-3.5 text-base text-ink placeholder:text-muted;
+    @apply w-full border border-line px-4 py-3.5 text-base text-ink placeholder:text-muted;
+    background-color: color-mix(in srgb, var(--paper) 70%, transparent); /* more solid than its panel */
   }
 
   .field select option {
@@ -167,23 +179,33 @@ dd.font-display {
     @apply border-ink outline-none ring-1 ring-ink;
   }
 
-  /* Behind every page. The blur and the small canvas make it soft; behind the text
-     column it drops to half, and on a phone to half everywhere. */
+  /* Behind every page. A small, softened canvas scaled up. It shows in full in
+     the margins; behind the text column it drops to --mid, as low as contrast needs.
+     --from and --to are the edges of .page's content, counted from the canvas. */
   .flow-bg {
-    --mid: 0.5;
+    --mid: 0.36;
+    --gutter: max(0px, (100vw - 80rem) / 2);
+    --from: calc(40px + var(--gutter) + 3rem);
+    --to: calc(100% - 40px - var(--gutter) - 3rem);
     position: fixed;
     inset: -40px;
     width: calc(100% + 80px);
     height: calc(100% + 80px);
     z-index: -1;
     pointer-events: none;
-    filter: blur(16px);
-    mask-image: linear-gradient(90deg, #000 5%, rgb(0 0 0 / var(--mid)) 14%, rgb(0 0 0 / var(--mid)) 86%, #000 95%);
+    mask-image: linear-gradient(90deg, #000 calc(var(--from) - 6rem), rgb(0 0 0 / var(--mid)) var(--from), rgb(0 0 0 / var(--mid)) var(--to), #000 calc(var(--to) + 3rem));
   }
+  :root[data-theme="light"] .flow-bg {
+    --mid: 0.18;
+  }
+  @variant lg {
+    .flow-bg { --from: calc(40px + var(--gutter) + 7rem); }
+  }
+  /* A phone has no margins to speak of: the same drop everywhere. */
   @media (width <= 700px) {
     .flow-bg {
       mask-image: none;
-      opacity: 0.5;
+      opacity: var(--mid);
     }
   }
 
@@ -208,7 +230,7 @@ dd.font-display {
   /* A pipeline: stacked on small screens, one row from md. The extra 2px keeps
      the connectors off the widest drawings. */
   .flow {
-    @apply flex flex-col md:flex-row md:items-start;
+    @apply flex flex-col p-5 md:flex-row md:items-start md:py-7;
   }
   .flow li {
     @apply relative flex min-w-0 items-center gap-4 pb-6 text-sm leading-snug last:pb-0 md:flex-1 md:flex-col md:gap-3 md:px-1.5 md:pb-0 md:text-center md:text-[13px];

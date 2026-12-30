@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { BLEED, SCALE, paint } from "../lib/flow";
+import { BLEED, SCALE, paint, soften } from "../lib/flow";
 
 const TOKENS = ["--raw", "--refined", "--ready"];
 const FRAME = 32.5; // ms: at most 30 frames per second
@@ -11,16 +11,18 @@ const FlowBackground = () => {
 
   useEffect(() => {
     const canvas = ref.current;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return undefined;
+    // Drawn sharp off screen, then softened across and down.
+    const sheets = [document.createElement("canvas"), document.createElement("canvas"), canvas];
+    const [sharp, across, screen] = sheets.map((sheet) => sheet.getContext("2d"));
+    if (!screen) return undefined;
     const root = document.documentElement;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let colors, light, pageHeight;
     let frame = 0;
     let last = 0;
 
-    const draw = () =>
-      paint(ctx, {
+    const draw = () => {
+      paint(sharp, {
         width: canvas.width,
         height: canvas.height,
         pageHeight,
@@ -30,6 +32,9 @@ const FlowBackground = () => {
         colors,
         light,
       });
+      soften(across, sheets[0], 1, 0);
+      soften(screen, sheets[1], 0, 1);
+    };
 
     const readTheme = () => {
       const style = getComputedStyle(root);
@@ -48,8 +53,10 @@ const FlowBackground = () => {
     const resize = () => {
       const width = Math.ceil((window.innerWidth + 2 * BLEED) / SCALE);
       const height = Math.ceil((window.innerHeight + 2 * BLEED) / SCALE);
-      if (canvas.width !== width) canvas.width = width;
-      if (canvas.height !== height) canvas.height = height;
+      for (const sheet of sheets) {
+        if (sheet.width !== width) sheet.width = width;
+        if (sheet.height !== height) sheet.height = height;
+      }
       pageHeight = root.scrollHeight;
       draw();
     };
