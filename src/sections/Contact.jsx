@@ -1,7 +1,10 @@
 import { useRef, useState } from "react";
 import { useLocation } from "react-router";
 
+import Scene from "../components/Scene";
 import { useLocale } from "../i18n/useLocale";
+import { contactParts } from "../lib/contactParts";
+import { draw } from "../lib/scenes/packet";
 import { flatServices } from "../lib/services";
 import { useHydrated } from "../lib/useHydrated";
 
@@ -18,6 +21,14 @@ const Contact = () => {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [picked, setTopic] = useState(null); // null: follow the ?topic= of the link
   const topic = picked ?? (TOPICS.includes(requested) ? requested : "");
+
+  // It leaves only once EmailJS has taken the message; a new draft brings another.
+  const gone = status === "success" && !form.name && !form.email && !form.message;
+  const parts = {
+    filled: gone ? [true, true, true] : contactParts(form),
+    labels: [c.form.name, c.form.email, c.form.message],
+    gone,
+  };
 
   const onChange = (e) =>
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -45,9 +56,7 @@ const Contact = () => {
 
   return (
     <section id="contact" className="section rule">
-      <div className="page split">
-        <p className="kicker">{c.kicker}</p>
-        <div className="grid gap-14 xl:grid-cols-[0.9fr_1.1fr]">
+      <div className="page grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
           <div>
             <h2 className="h-section">{c.title}</h2>
             <p className="lede mt-6">{c.intro}</p>
@@ -63,41 +72,42 @@ const Contact = () => {
                 <a href={t.cv.href} download className="link">{t.cv.label}</a>
               </li>
             </ul>
+            <Scene draw={draw} params={parts} label={c.caption} viewBox="0 0 560 330" className="mt-4 max-w-[27.5rem] lg:max-w-none" />
+            <p className="caption">{c.caption}</p>
           </div>
 
-        <form ref={formRef} onSubmit={onSubmit} className="field grid content-start gap-5">
-          <div>
-            <label htmlFor="name">{c.form.name}</label>
-            <input id="name" name="name" type="text" value={form.name} onChange={onChange} placeholder={c.form.namePh} autoComplete="name" required />
-          </div>
-          <div>
-            <label htmlFor="email">{c.form.email}</label>
-            <input id="email" name="email" type="email" value={form.email} onChange={onChange} placeholder={c.form.emailPh} autoComplete="email" inputMode="email" required />
-          </div>
-          <div>
-            <label htmlFor="topic">{c.form.topic}</label>
-            <select id="topic" name="topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
-              <option value="">—</option>
-              {TOPICS.map((k) => (
-                <option key={k} value={k}>{c.topics[k]}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="message">{c.form.message}</label>
-            <textarea id="message" name="message" value={form.message} onChange={onChange} placeholder={c.form.messagePh} rows="6" required />
-          </div>
+          <form ref={formRef} onSubmit={onSubmit} className="field panel grid content-start gap-5 p-5 md:p-8">
+            <div>
+              <label htmlFor="name">{c.form.name}</label>
+              <input id="name" name="name" type="text" value={form.name} onChange={onChange} placeholder={c.form.namePh} autoComplete="name" required />
+            </div>
+            <div>
+              <label htmlFor="email">{c.form.email}</label>
+              <input id="email" name="email" type="email" value={form.email} onChange={onChange} placeholder={c.form.emailPh} autoComplete="email" inputMode="email" required />
+            </div>
+            <div>
+              <label htmlFor="topic">{c.form.topic}</label>
+              <select id="topic" name="topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
+                <option value="">—</option>
+                {TOPICS.map((k) => (
+                  <option key={k} value={k}>{c.topics[k]}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="message">{c.form.message}</label>
+              <textarea id="message" name="message" value={form.message} onChange={onChange} placeholder={c.form.messagePh} rows="6" required />
+            </div>
 
-          <button type="submit" className="btn-primary w-full disabled:opacity-60" disabled={status === "sending"}>
-            {status === "sending" ? c.form.sending : c.form.send}
-          </button>
+            <button type="submit" className="btn-primary w-full disabled:opacity-60" disabled={status === "sending"}>
+              {status === "sending" ? c.form.sending : c.form.send}
+            </button>
 
-          <div role="status" aria-live="polite" className="min-h-6 text-sm">
-            {status === "success" && <p className="font-medium text-ink">{c.form.success}</p>}
-            {status === "error" && <p role="alert" className="font-medium text-ink">{c.form.error}</p>}
-          </div>
-        </form>
-        </div>
+            <div role="status" aria-live="polite" className="min-h-6 text-sm">
+              {status === "success" && <p className="font-medium text-ink">{c.form.success}</p>}
+              {status === "error" && <p role="alert" className="font-medium text-ink">{c.form.error}</p>}
+            </div>
+          </form>
       </div>
     </section>
   );

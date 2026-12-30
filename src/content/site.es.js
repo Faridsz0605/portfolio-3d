@@ -59,6 +59,10 @@ const site = {
       "Soy AI & Data Engineer, con más de 2 años construyendo pipelines ETL/ELT, modelos de datos y BI. En Arbex ayudo a migrar bases de datos on-premise de SQL Server a Snowflake con un equipo en India, y trabajamos los sprints en Azure DevOps.",
       "Muevo datos con Azure Data Factory, Dataflows y Power Query, y los proceso con Python (Pandas, Polars, Dask). He trabajado con más de 24M de registros para varios equipos, sobre todo de BI. Me importan la calidad y el gobierno de datos, y uso agentes de IA a diario. Tengo las certificaciones Microsoft DP-700 y AWS SAA-C03.",
     ],
+    plate: {
+      label: "Cuatro capas: registros, tablas, warehouse y modelo",
+      layers: ["Registros", "Tablas", "Warehouse", "Modelo"],
+    },
     ctaWork: "Ver mi trabajo",
     ctaContact: "Escríbeme",
     ctaCv: "Descargar CV",
@@ -129,8 +133,8 @@ const site = {
           "Los datos de los CRMs internos no estaban modelados ni disponibles para los equipos de CMI y BI.",
         pipeline: [
           "Power Apps / Power Automate",
-          "Python",
           "Azure Data Factory",
+          "Python",
           "Snowflake",
           "BI",
         ],
@@ -187,6 +191,7 @@ const site = {
   experience: {
     kicker: "Experiencia",
     title: "Dónde he trabajado",
+    caption: "Cada bloque es un trabajo; su largo es el tiempo.",
     items: [
       {
         id: "arbex",
@@ -265,6 +270,7 @@ const site = {
   },
   certifications: {
     kicker: "Certificaciones",
+    caption: "Cada punto es una certificación, agrupada por quien la emite. Arrástrala para girarla.",
     title: "Certificado",
     groups: [
       { issuer: "Microsoft", years: "2026 – 2027", items: ["Microsoft Certified: Fabric Data Engineer Associate (DP-700)"] },
@@ -395,6 +401,7 @@ const site = {
   breadcrumbs: { home: "Inicio", label: "Ruta de navegación" },
   contact: {
     kicker: "Contacto",
+    caption: "Tu mensaje se arma con cada campo.",
     title: "Hablemos",
     intro:
       "Estoy abierto a roles de data engineering y colaboraciones. Escríbeme y respondo apenas pueda.",

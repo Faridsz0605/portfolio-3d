@@ -1,3 +1,5 @@
+import AskButton from "../components/AskButton";
+import { chatEnabled } from "../lib/chatConfig";
 import BlogPreview from "../sections/BlogPreview";
 import Contact from "../sections/Contact";
 import Credentials from "../sections/Credentials";
@@ -20,6 +22,7 @@ const Home = () => (
     <Credentials />
     <BlogPreview />
     <Contact />
+    {chatEnabled && <AskButton />}
   </>
 );
 

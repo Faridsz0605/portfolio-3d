@@ -91,6 +91,47 @@ Farid chose AWS Amplify Hosting instead of S3 + CloudFront. The rest of the foun
 | Temperature 0.5 and a warm tone, the same checks | Farid wants personality; the facts still have to match the sources |
 | Leadership, praise and accusations need support in the sources | The name and figure checks let "he led the migration" and "he was fired" through |
 
+## Visual refresh
+
+Farid asked for a fresher look with the same style and palette, alluding to pipelines, data engineering and AI. Design: [specs/2026-12-30-rediseno-visual-design.md](superpowers/specs/2026-12-30-rediseno-visual-design.md).
+
+| Decision | Why |
+| --- | --- |
+| A layered plate on the home page, pipeline diagrams everywhere else | One strong image, and diagrams that grow out of the content; chosen over plates per project or a canvas animation |
+| The plate reads the chat's turns and changes nothing in the chat | The drawing reacts without competing with or delaying an answer |
+| Only an `answered` turn lights the model | A refusal or a failure must not look like a result |
+| Icons are declared per project id, once for both languages; a test requires one per step | A project added without icons fails instead of rendering blank |
+| Azure Data Factory comes before Python in CRM ingestion | It orchestrates the code |
+| The answer is faded in word by word in the browser; the API still returns it whole | The checks read the whole reply, and screen readers get it at once |
+| Profile and links moved from the hero to the metrics band | They leave the first view to the question and the plate |
+| The hero no longer fills the whole screen | The band below shows that the page goes on |
+
+### Second half in 3D, and a UX audit
+
+Replaces the choice to leave experience, certifications, blog and contact plain. Design: [specs/2026-12-30-segunda-mitad-3d-design.md](superpowers/specs/2026-12-30-segunda-mitad-3d-design.md).
+
+| Decision | Why |
+| --- | --- |
+| SVG with our own orthographic projection, not Three.js or CSS 3D | Same line as the plate, no dependency, a few KB; only simple shapes are needed |
+| Each piece is prerendered finished and animated by writing into the SVG | Complete without JavaScript; React never redraws a frame |
+| Role dates are declared once in `src/content/timeline.js`; "present" is the month of the build | Both languages share them, and server and browser draw the same thing |
+| The package leaves only after EmailJS accepts the message | A failed send must not look like a delivery |
+| The stack tower replaces the line of icons | One drawing per section |
+| Stack and certifications are in the drop-down menu only (with the chat on) | The bar has no room for them in one line |
+| On small screens a project's problem and result show only on its case page | Projects took almost a third of the page |
+
+### Stage colors and the flow background
+
+Replaces the limits "existing tokens only" and "no canvas". Design: [specs/2026-12-30-color-fondo-design.md](superpowers/specs/2026-12-30-color-fondo-design.md).
+
+| Decision | Why |
+| --- | --- |
+| Three colors (coral, teal, gold), one per data stage | A richer page where color still says something |
+| One canvas at 1/7 resolution, no WebGL or library | Soft by nature and cheap |
+| The canvas is softened with a box blur of its own, not `filter: blur()` | The CSS filter doubled frame time under software rendering with 4x CPU throttling |
+| Behind the text column the flow drops to 36% (dark) or 18% (light), not the mockup's 50% | At 50% muted and accent text fell under 4.5:1 over the brightest pipes |
+| Panels are translucent without `backdrop-filter`, and the header lost its own | Filtering something animated on every frame is costly |
+
 ## Agent rules kept from the plan
 
 | Decision | Why |

@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Link } from "react-router";
 
+import Pipeline from "../components/Pipeline";
 import { useLocale } from "../i18n/useLocale";
 import { useReveal } from "../lib/useReveal";
 
@@ -13,16 +14,15 @@ const Work = () => {
 
   return (
     <section id="work" ref={ref} className="section rule">
-      <div className="page split">
-        <p className="kicker" data-reveal>{work.kicker}</p>
-        <div>
-          <h2 className="h-section" data-reveal>{work.title}</h2>
-          <p className="lede mt-6" data-reveal>{work.intro}</p>
+      <div className="page">
+        <h2 className="h-section" data-reveal>{work.title}</h2>
+        <p className="lede mt-6" data-reveal>{work.intro}</p>
 
-          <ul className="mt-16">
-            {work.projects.map((p) => (
-              <li key={p.id} data-reveal className="rule py-10">
-                <article className="grid gap-8 md:grid-cols-[0.8fr_1.2fr]">
+        <ul className="mt-16">
+          {work.projects.map((p) => (
+            <li key={p.id} data-reveal className="rule py-10">
+              <article>
+                <div className="grid gap-8 md:grid-cols-[1fr_1.7fr] md:gap-12">
                   <header>
                     <p className="text-xs uppercase tracking-[0.18em] text-muted">{p.org}</p>
                     <h3 className="mt-3 font-display text-3xl uppercase leading-none">{p.title}</h3>
@@ -31,34 +31,25 @@ const Work = () => {
                     </Link>
                   </header>
 
-                  <dl className="grid gap-6 text-sm leading-7">
+                  <dl className="grid content-start gap-6 text-sm leading-7 max-md:hidden">
                     <div>
                       <dt className={label}>{work.labels.problem}</dt>
                       <dd className="mt-2 text-muted">{p.problem}</dd>
-                    </div>
-                    <div>
-                      <dt className={label}>{work.labels.pipeline}</dt>
-                      <dd className="mt-2">
-                        <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          {p.pipeline.map((step, k) => (
-                            <li key={step} className="flex items-center gap-2">
-                              {step}
-                              {k < p.pipeline.length - 1 && <span aria-hidden="true" className="text-muted">→</span>}
-                            </li>
-                          ))}
-                        </ol>
-                      </dd>
                     </div>
                     <div>
                       <dt className={label}>{work.labels.result}</dt>
                       <dd className="mt-2">{p.result}</dd>
                     </div>
                   </dl>
-                </article>
-              </li>
-            ))}
-          </ul>
-        </div>
+                </div>
+
+                <div className="mt-10">
+                  <Pipeline id={p.id} steps={p.pipeline} label={work.labels.pipeline} />
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

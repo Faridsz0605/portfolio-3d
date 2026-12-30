@@ -13,6 +13,7 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-signal: var(--signal);
+  --color-ready: var(--ready);
 
   --max-width-page: 80rem;
 }
@@ -22,9 +23,12 @@
   --paper: #1a1818;
   --surface: #232020;
   --ink: #ece7e1;
-  --muted: #b5aea6;
+  --muted: #cfc8bf;
   --line: #3a3636;
-  --signal: #d8b98c;
+  --raw: #d9896a;
+  --refined: #4fb0a5;
+  --ready: #e6bd74;
+  --signal: var(--ready);
 }
 
 :root[data-theme="light"] {
@@ -32,18 +36,21 @@
   --paper: #ece7e1;
   --surface: #e3ddd5;
   --ink: #1a1818;
-  --muted: #55504a;
+  --muted: #45403a;
   --line: #c9c2b8;
-  --signal: #6b4a1f;
+  --raw: #9c4426;
+  --refined: #12665d;
+  --ready: #7a5210;
 }
 
 html {
+  background: var(--paper); /* under the flow background */
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
+  scroll-padding-bottom: 5rem; /* focus never lands under the floating button */
 }
 
 body {
-  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 0.9375rem;
@@ -83,7 +90,7 @@ dd.font-display {
   }
 
   .section {
-    @apply py-20 md:py-32;
+    @apply py-14 md:py-20;
   }
 
   /* Reference rhythm: narrow label column left, content right. */
@@ -120,16 +127,27 @@ dd.font-display {
   }
 
   .btn-primary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 border border-ink px-7 text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-200 bg-ink text-paper hover:bg-transparent hover:text-ink;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 border px-7 text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-200 text-paper hover:bg-transparent hover:text-ink;
+    @apply border-ready bg-ready;
   }
 
   .btn-ghost {
     @apply inline-flex min-h-12 items-center justify-center gap-2 border border-ink px-7 text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-200 text-ink hover:bg-ink hover:text-paper;
   }
 
-  /* Underlined link, like the reference's inline links. */
+  /* A translucent tray over the background. No backdrop filter: the background is
+     already soft, and filtering something animated on every frame is costly. */
+  .panel {
+    @apply border border-line;
+    background: color-mix(in srgb, var(--surface) 62%, transparent);
+  }
+  .panel-stage {
+    border-top: 3px solid var(--tone);
+  }
+
+  /* Underlined link, like the reference's inline links. At least 24px to hit. */
   .link {
-    @apply text-ink underline decoration-ink underline-offset-[6px] transition-[text-decoration-color,color] duration-200 hover:decoration-transparent;
+    @apply inline-block min-h-6 py-0.5 text-ink underline decoration-ink underline-offset-[6px] transition-[text-decoration-color,color] duration-200 hover:decoration-transparent;
   }
 
   /* The question line: its rule takes the accent while the visitor types. */
@@ -147,7 +165,8 @@ dd.font-display {
   .field input,
   .field textarea,
   .field select {
-    @apply w-full border border-line bg-transparent px-4 py-3.5 text-base text-ink placeholder:text-muted;
+    @apply w-full border border-line px-4 py-3.5 text-base text-ink placeholder:text-muted;
+    background-color: color-mix(in srgb, var(--paper) 70%, transparent); /* more solid than its panel */
   }
 
   .field select option {
@@ -158,6 +177,151 @@ dd.font-display {
   .field textarea:focus,
   .field select:focus {
     @apply border-ink outline-none ring-1 ring-ink;
+  }
+
+  /* Behind every page. A small, softened canvas scaled up. It shows in full in
+     the margins; behind the text column it drops to --mid, as low as contrast needs.
+     --from and --to are the edges of .page's content, counted from the canvas. */
+  .flow-bg {
+    --mid: 0.36;
+    --gutter: max(0px, (100vw - 80rem) / 2);
+    --from: calc(40px + var(--gutter) + 3rem);
+    --to: calc(100% - 40px - var(--gutter) - 3rem);
+    position: fixed;
+    inset: -40px;
+    width: calc(100% + 80px);
+    height: calc(100% + 80px);
+    z-index: -1;
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, #000 calc(var(--from) - 6rem), rgb(0 0 0 / var(--mid)) var(--from), rgb(0 0 0 / var(--mid)) var(--to), #000 calc(var(--to) + 3rem));
+  }
+  :root[data-theme="light"] .flow-bg {
+    --mid: 0.18;
+  }
+  @variant lg {
+    .flow-bg { --from: calc(40px + var(--gutter) + 7rem); }
+  }
+  /* A phone has no margins to speak of: the same drop everywhere. */
+  @media (width <= 700px) {
+    .flow-bg {
+      mask-image: none;
+      opacity: var(--mid);
+    }
+  }
+
+  /* The stage of the data a drawing stands for. It only sets --tone. */
+  .tone-raw { --tone: var(--raw); }
+  .tone-refined { --tone: var(--refined); }
+  .tone-ready { --tone: var(--ready); }
+
+  /* Line art (icons and the hero plate): theme tokens only. */
+  .art-line,
+  .art-ink,
+  .art-signal {
+    fill: none;
+    stroke-width: 1.3;
+  }
+  .art-line { stroke: color-mix(in srgb, var(--muted) 64%, var(--paper)); }
+  .art-ink { stroke: var(--tone, var(--ink)); }
+  .art-signal { stroke: var(--tone, var(--signal)); stroke-width: 1.6; }
+  .art-fill { fill: color-mix(in srgb, var(--tone, var(--paper)) 20%, var(--paper)); }
+  .art-node { fill: var(--tone, var(--signal)); }
+
+  /* A pipeline: stacked on small screens, one row from md. The extra 2px keeps
+     the connectors off the widest drawings. */
+  .flow {
+    @apply flex flex-col p-5 md:flex-row md:items-start md:py-7;
+  }
+  .flow li {
+    @apply relative flex min-w-0 items-center gap-4 pb-6 text-sm leading-snug last:pb-0 md:flex-1 md:flex-col md:gap-3 md:px-1.5 md:pb-0 md:text-center md:text-[13px];
+    overflow-wrap: anywhere;
+  }
+  .flow li:last-child {
+    @apply font-semibold;
+  }
+  .flow svg {
+    @apply shrink-0;
+  }
+  .flow li + li::before {
+    content: "";
+    position: absolute;
+    top: -1.5rem;
+    left: 28px;
+    height: 1.5rem;
+    border-left: 1.3px solid color-mix(in srgb, var(--tone, var(--muted)) 70%, var(--paper));
+  }
+  @variant md {
+    .flow li + li::before {
+      top: 28px;
+      left: auto;
+      right: calc(50% + 30px);
+      width: calc(100% - 60px);
+      height: 0;
+      border-left: 0;
+      border-top: 1.3px solid color-mix(in srgb, var(--tone, var(--muted)) 70%, var(--paper));
+    }
+  }
+
+  /* A list and the piece that draws it, side by side; the piece stays in view. */
+  .piece-split {
+    @apply mt-10 grid items-start gap-8 lg:grid-cols-2 lg:gap-16;
+  }
+  .piece {
+    @apply w-full max-w-[27.5rem] lg:sticky lg:top-24 lg:max-w-none;
+  }
+  .caption {
+    @apply mt-2 text-[13px] leading-6 text-muted;
+  }
+
+  /* The 3D pieces. Theme tokens only, so a theme switch needs no redraw. */
+  .scene {
+    @apply block h-auto w-full overflow-visible;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .scene text {
+    fill: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .scene .quiet {
+    fill: var(--muted);
+    font-weight: 400;
+  }
+  .scene .lit {
+    fill: var(--signal);
+  }
+  /* A viewBox shrinks with its column: keep the labels readable when it is narrow. */
+  @variant max-xl {
+    .scene text { font-size: 17px; }
+  }
+  @variant max-md {
+    .scene text { font-size: 20px; }
+  }
+  .scene [data-i] {
+    cursor: pointer;
+  }
+  .face {
+    stroke: var(--tone, var(--ink));
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+  .face-x { fill: color-mix(in srgb, var(--tone, var(--ink)) 30%, var(--paper)); }
+  .face-z { fill: color-mix(in srgb, var(--tone, var(--ink)) 16%, var(--paper)); }
+  .face-top { fill: color-mix(in srgb, var(--tone, var(--ink)) 48%, var(--paper)); }
+  .face.dim-face { stroke: color-mix(in srgb, var(--tone, var(--muted)) 60%, var(--paper)); }
+  /* The active shape keeps its stage and stands out by weight and fill. */
+  .face.on { stroke-width: 2.2; }
+  .face-x.on { fill: color-mix(in srgb, var(--tone, var(--ink)) 42%, var(--paper)); }
+  .face-z.on { fill: color-mix(in srgb, var(--tone, var(--ink)) 24%, var(--paper)); }
+  .face-top.on { fill: color-mix(in srgb, var(--tone, var(--ink)) 78%, var(--paper)); }
+
+  .commas li {
+    @apply inline;
+  }
+  .commas li:not(:last-child)::after {
+    content: ", ";
   }
 
   .prose-post {
@@ -192,17 +356,55 @@ dd.font-display {
   .prose-post td { @apply border-b border-line px-4 py-3; }
 }
 
+/* The hero plate. Its finished state is the default, so it is complete without
+   JavaScript; the model on top lights up only for an answer. */
+.plate-rim { stroke: var(--ink); stroke-width: 1.3; transition: stroke 0.5s; }
+.plate-edge { fill: none; stroke: color-mix(in srgb, var(--muted) 64%, var(--paper)); stroke-width: 1.3; transition: stroke 0.5s; }
+.plate-node { fill: color-mix(in srgb, var(--muted) 64%, var(--paper)); transition: fill 0.5s; }
+.plate[data-state="on"] .plate-rim,
+.plate[data-state="on"] .plate-edge { stroke: var(--signal); }
+.plate[data-state="on"] .plate-node { fill: var(--signal); }
+.plate-dot { fill: var(--signal); opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .plate-assemble [class^="plate-layer-"] {
+    animation: assemble 1.1s cubic-bezier(0.23, 1, 0.32, 1) 0.35s backwards;
+  }
+  .plate-assemble .plate-layer-1 { --from: 70px; }
+  .plate-assemble .plate-layer-2 { --from: 140px; }
+  .plate-assemble .plate-layer-3 { --from: 215px; }
+  .plate[data-state="busy"] .plate-dot {
+    animation: climb 1.7s linear infinite;
+  }
+  @keyframes assemble {
+    from { transform: translateY(var(--from, 0)); }
+  }
+  /* 322 = the distance from the records to the model. */
+  @keyframes climb {
+    0% { opacity: 0; transform: none; }
+    10%, 85% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-322px); }
+  }
+}
+
 /* The composer's thick accent rule is its focus indicator (unlayered to win over :focus-visible). */
 .composer input:focus-visible {
   outline: none;
 }
 
+/* A new answer arrives word by word, then its sources. */
 @media (prefers-reduced-motion: no-preference) {
-  .chat-answer {
-    animation: fade-in 0.25s ease-out;
+  .word {
+    animation: fade-in 0.4s ease-out backwards;
+  }
+  .late {
+    animation: appear 0.4s ease-out backwards;
   }
   @keyframes fade-in {
     from { opacity: 0; }
+  }
+  @keyframes appear {
+    from { opacity: 0; visibility: hidden; }
   }
 }
 

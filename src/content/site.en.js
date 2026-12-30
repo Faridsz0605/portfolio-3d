@@ -59,6 +59,10 @@ const site = {
       "I'm an AI & data engineer with 2+ years building ETL/ELT pipelines, data models and BI. At Arbex I'm helping move on-premise SQL Server databases to Snowflake with a team in India, and we run our sprints in Azure DevOps.",
       "I use Azure Data Factory, Dataflows and Power Query to move data, and Python (Pandas, Polars, Dask) to process it. I've handled 24M+ records for several teams, mostly BI. I care about data quality and governance, and I work with AI agents day to day. I hold Microsoft DP-700 and AWS SAA-C03.",
     ],
+    plate: {
+      label: "Four layers: records, tables, warehouse and model",
+      layers: ["Records", "Tables", "Warehouse", "Model"],
+    },
     ctaWork: "See my work",
     ctaContact: "Get in touch",
     ctaCv: "Download CV",
@@ -129,8 +133,8 @@ const site = {
           "Data from the internal CRMs wasn't available in modeled form for the CMI and BI teams.",
         pipeline: [
           "Power Apps / Power Automate",
-          "Python",
           "Azure Data Factory",
+          "Python",
           "Snowflake",
           "BI",
         ],
@@ -187,6 +191,7 @@ const site = {
   experience: {
     kicker: "Experience",
     title: "Where I've worked",
+    caption: "Each block is a job; its length is the time.",
     items: [
       {
         id: "arbex",
@@ -266,6 +271,7 @@ const site = {
   certifications: {
     kicker: "Certifications",
     title: "Certified",
+    caption: "Each dot is a certification, grouped by issuer. Drag to turn it.",
     groups: [
       { issuer: "Microsoft", years: "2026 – 2027", items: ["Microsoft Certified: Fabric Data Engineer Associate (DP-700)"] },
       {
@@ -396,6 +402,7 @@ const site = {
   contact: {
     kicker: "Contact",
     title: "Let's talk",
+    caption: "Your message comes together with each field.",
     intro:
       "I'm open to AI and data engineering projects, roles and collaborations. Write to me and I'll reply as soon as I can.",
     form: {
