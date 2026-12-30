@@ -2,10 +2,11 @@ import { useRef } from "react";
 import { Link } from "react-router";
 
 import Icon from "../components/Icon";
-import { serviceIcons } from "../content/icons";
+import { serviceIcons, serviceStages } from "../content/icons";
 import { useLocale } from "../i18n/useLocale";
 import { contactHref } from "../lib/contactHref";
 import { flatServices } from "../lib/services";
+import { toneClass } from "../lib/stages";
 import { useReveal } from "../lib/useReveal";
 
 const label = "text-xs font-semibold uppercase tracking-[0.18em]";
@@ -42,7 +43,7 @@ const ServicesSection = ({ compact = false }) => {
               <p className="mt-2 max-w-2xl text-muted">{line.summary}</p>
               <ul className={`mt-6 grid gap-6 md:grid-cols-2 ${compact ? "xl:gap-x-8 xl:grid-cols-[repeat(var(--span),minmax(0,1fr))]" : ""}`}>
                 {line.services.map((svc) => (
-                  <li key={svc.id} id={svc.id} className="rule flex flex-col pt-6">
+                  <li key={svc.id} id={svc.id} className={`rule flex flex-col pt-6 ${toneClass(serviceStages[svc.id])}`}>
                     <Icon name={serviceIcons[svc.id]} className="mb-5" />
                     <Name className="font-display text-xl font-medium uppercase">{svc.title}</Name>
                     <dl className="mt-3 grid gap-4 text-sm">

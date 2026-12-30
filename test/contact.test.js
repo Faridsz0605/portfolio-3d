@@ -21,7 +21,7 @@ describe("packet", () => {
 
   it("locks the parts that are filled and escapes the labels", () => {
     const svg = finished();
-    expect(svg.match(/face-top on"/g)).toHaveLength(1);
+    expect(svg.match(/face-top [^"]* on"/g)).toHaveLength(1);
     expect(svg).toContain("dim-face");
     expect(svg).toContain("&lt;Msg&gt;</text>");
   });

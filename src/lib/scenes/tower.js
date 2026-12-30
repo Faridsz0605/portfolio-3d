@@ -1,4 +1,5 @@
 import { box, line, view } from "../scene3d.js";
+import { layerStage } from "../stages.js";
 
 const HEIGHT = 21.2;
 // How finely each layer's top is ruled, so the slabs can be told apart.
@@ -23,6 +24,7 @@ export const draw = ({ layers, active, yaw, pitch, out }) => {
     };
     const slab = box(v, [x - 5, (layers - 1 - i) * (HEIGHT / layers), -5], [10, 1.15, 10], {
       on: out[i],
+      tone: layerStage(i, layers),
       top: i === 0 || i === active ? ruled : undefined,
     });
     svg += `<g data-layer="${i}">${slab.s}</g>`;

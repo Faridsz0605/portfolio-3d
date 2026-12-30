@@ -16,3 +16,10 @@ export const serviceIcons = {
   integrations: "api",
   "auto-reports": "bi",
 };
+
+export const serviceStages = {
+  "ai-agents": "ready",
+  "etl-elt": "refined",
+  integrations: "raw",
+  "auto-reports": "ready",
+};

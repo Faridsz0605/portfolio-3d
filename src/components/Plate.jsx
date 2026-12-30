@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { PLATE } from "../lib/plate";
+import { layerStage, toneClass } from "../lib/stages";
 import { useHydrated } from "../lib/useHydrated";
 
 const { planes, records, grid, boxes, net, labels, posts, dots } = PLATE;
@@ -46,7 +47,7 @@ const Plate = ({ state, copy }) => {
     >
       {posts.map((d) => <path key={d} className="art-line" strokeDasharray="2 5" d={d} />)}
       {layers.map((layer, i) => (
-        <g key={i} className={`plate-layer-${i}`}>
+        <g key={i} className={`plate-layer-${i} ${toneClass(layerStage(i, layers.length))}`}>
           {layer}
           <path className="art-line" d={labels[i].leader} />
           <text x={labels[i].x} y={labels[i].y} className="fill-ink font-sans text-sm font-semibold">{copy.layers[i]}</text>

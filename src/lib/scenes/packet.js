@@ -1,4 +1,5 @@
 import { box, esc, line, view } from "../scene3d.js";
+import { layerStage } from "../stages.js";
 
 /** A package of three parts: each one drops into place once its field is ready, then it leaves. */
 export const draw = ({ filled, labels, yaw, pitch, fill, sent }) => {
@@ -10,7 +11,7 @@ export const draw = ({ filled, labels, yaw, pitch, fill, sent }) => {
   labels.forEach((label, i) => {
     const gap = (1 - fill[i]) * (1.2 + i * 0.9);
     const y = i * 1.8 + gap;
-    const part = box(v, [-3, y + sent * 9, -3], [6, 1.7, 6], { on: fill[i], dim: !filled[i] });
+    const part = box(v, [-3, y + sent * 9, -3], [6, 1.7, 6], { on: fill[i], dim: !filled[i], tone: layerStage(i, labels.length) });
     svg += `<g opacity="${(1 - sent).toFixed(2)}">${part.s}</g>`;
     if (sent) return;
     const [, ty] = v.p([0, y + 0.8, 0]);
