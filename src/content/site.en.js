@@ -192,7 +192,6 @@ const site = {
     kicker: "Experience",
     title: "Where I've worked",
     caption: "Each block is a job; its length is the time.",
-    pieceLabel: "3D timeline with one block per job",
     items: [
       {
         id: "arbex",
@@ -258,7 +257,6 @@ const site = {
     kicker: "Stack",
     title: "Tools, by the job they do",
     intro: "Grouped by where each tool sits in a pipeline.",
-    pieceLabel: "3D tower with one slab per stack layer",
     layers: [
       { id: "ingest", name: "Ingestion & integration", items: ["Azure Data Factory", "Power Automate", "Dataflows", "Power Query / M", "REST APIs"] },
       { id: "process", name: "Processing", items: ["Python", "Pandas", "Polars", "Dask", "SQL", "T-SQL"] },
@@ -273,6 +271,7 @@ const site = {
   certifications: {
     kicker: "Certifications",
     title: "Certified",
+    caption: "Each dot is a certification, grouped by issuer. Drag to turn it.",
     groups: [
       { issuer: "Microsoft", years: "2026 – 2027", items: ["Microsoft Certified: Fabric Data Engineer Associate (DP-700)"] },
       {

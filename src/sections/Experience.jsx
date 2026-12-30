@@ -43,7 +43,7 @@ const Experience = () => {
 
         <div className="piece-split">
           <div className="piece">
-            <Scene draw={draw} params={{ ...piece, open }} label={exp.pieceLabel} viewBox="0 0 560 450" onPick={pick} />
+            <Scene draw={draw} params={{ ...piece, open }} label={exp.caption} viewBox="0 0 560 450" onPick={pick} />
             <p className="caption">{exp.caption}</p>
           </div>
 

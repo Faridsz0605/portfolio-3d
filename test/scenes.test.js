@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import siteEn from "../src/content/site.en.js";
 import siteEs from "../src/content/site.es.js";
 import { roleDates } from "../src/content/timeline.js";
+import { draw as drawCloud } from "../src/lib/scenes/cloud.js";
 import { draw as drawTimeline, roleSpans } from "../src/lib/scenes/timeline.js";
 import { draw as drawTower } from "../src/lib/scenes/tower.js";
 import { finalState } from "../src/lib/useScene.js";
@@ -50,5 +51,22 @@ describe("tower", () => {
     }));
     expect(slabs).toHaveLength(8);
     expect([...slabs].sort((a, b) => a.top - b.top).map((s) => s.i)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+});
+
+describe("cloud", () => {
+  const hubs = (svg) => [...svg.matchAll(/<g data-hub="\d+"><circle cx="([^"]+)" cy="([^"]+)".*?>([^<]+)<\/text><\/g>/g)];
+  const groups = siteEn.certifications.groups;
+
+  it("draws one node per certification and one labeled hub per issuer", () => {
+    const svg = finished(drawCloud, { groups, lit: -1 });
+    expect(count(svg, "data-node")).toBe(groups.flatMap((g) => g.items).length);
+    expect(hubs(svg).map((h) => h[3]).sort()).toEqual(groups.map((g) => g.issuer).sort());
+  });
+  it("places a new issuer apart from the others", () => {
+    const more = [...groups, { issuer: "Fifth", items: ["One"] }];
+    const found = hubs(finished(drawCloud, { groups: more, lit: -1 }));
+    expect(found).toHaveLength(5);
+    expect(new Set(found.map((h) => `${h[1]} ${h[2]}`)).size).toBe(5);
   });
 });
