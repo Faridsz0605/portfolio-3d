@@ -225,6 +225,49 @@ dd.font-display {
   .spine svg {
     @apply relative row-span-2 bg-paper md:row-span-1;
   }
+  /* The 3D pieces. Theme tokens only, so a theme switch needs no redraw. */
+  .scene {
+    @apply block h-auto w-full overflow-visible;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .scene text {
+    fill: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .scene .quiet {
+    fill: var(--muted);
+    font-weight: 400;
+  }
+  .scene .lit {
+    fill: var(--signal);
+  }
+  /* A viewBox shrinks with its column: keep the labels readable on phones. */
+  @variant max-md {
+    .scene text { font-size: 20px; }
+  }
+  .scene [data-i] {
+    cursor: pointer;
+  }
+  .face {
+    stroke: var(--ink);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+  .face-x { fill: color-mix(in srgb, var(--ink) 4%, var(--paper)); }
+  .face-z { fill: color-mix(in srgb, var(--ink) 1%, var(--paper)); }
+  .face-top { fill: color-mix(in srgb, var(--ink) 11%, var(--paper)); }
+  .face.dim-face { stroke: color-mix(in srgb, var(--muted) 64%, var(--paper)); }
+  .face.on {
+    stroke: var(--signal);
+    stroke-width: 1.6;
+  }
+  .face-x.on { fill: color-mix(in srgb, var(--signal) 4%, var(--paper)); }
+  .face-z.on { fill: color-mix(in srgb, var(--signal) 1%, var(--paper)); }
+  .face-top.on { fill: color-mix(in srgb, var(--signal) 26%, var(--paper)); }
+
   .commas li {
     @apply inline;
   }
