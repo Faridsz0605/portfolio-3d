@@ -1,16 +1,17 @@
 import { Link, useParams } from "react-router";
 
+import Pipeline from "../components/Pipeline";
 import { useLocale } from "../i18n/useLocale";
 import { getBlogPosts } from "../lib/blog";
 import { contactHref } from "../lib/contactHref";
 import { servicesForCase } from "../lib/services";
 import NotFound from "./NotFound";
 
-const Block = ({ title, children }) => (
+const Block = ({ title, wide = false, children }) => (
   <section className="rule py-10">
     <div className="page split">
       <h2 className="kicker">{title}</h2>
-      <div className="max-w-3xl text-base leading-8">{children}</div>
+      <div className={`min-w-0 text-base leading-8 ${wide ? "" : "max-w-3xl"}`}>{children}</div>
     </div>
   </section>
 );
@@ -53,15 +54,8 @@ const CaseStudy = () => {
       <Block title={c.role}>
         <List items={project.role} />
       </Block>
-      <Block title={labels.pipeline}>
-        <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {project.pipeline.map((step, i) => (
-            <li key={step} className="flex items-center gap-2">
-              {step}
-              {i < project.pipeline.length - 1 && <span aria-hidden="true" className="text-muted">→</span>}
-            </li>
-          ))}
-        </ol>
+      <Block title={labels.pipeline} wide>
+        <Pipeline id={project.id} steps={project.pipeline} label={labels.pipeline} />
       </Block>
       {project.decisions.length > 0 && (
         <Block title={c.decisions}>

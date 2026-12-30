@@ -172,6 +172,66 @@ dd.font-display {
   .art-signal { stroke: var(--signal); stroke-width: 1.6; }
   .art-fill { fill: var(--paper); }
 
+  /* A pipeline: stacked on small screens, one row from md. The extra 2px keeps
+     the connectors off the widest drawings. */
+  .flow {
+    @apply flex flex-col md:flex-row md:items-start;
+  }
+  .flow li {
+    @apply relative flex min-w-0 items-center gap-4 pb-6 text-sm leading-snug last:pb-0 md:flex-1 md:flex-col md:gap-3 md:px-1.5 md:pb-0 md:text-center md:text-[13px];
+    overflow-wrap: anywhere;
+  }
+  .flow li:last-child {
+    @apply font-semibold;
+  }
+  .flow svg {
+    @apply shrink-0;
+  }
+  .flow li + li::before {
+    content: "";
+    position: absolute;
+    top: -1.5rem;
+    left: 28px;
+    height: 1.5rem;
+    border-left: 1.3px solid color-mix(in srgb, var(--muted) 64%, var(--paper));
+  }
+  @variant md {
+    .flow li + li::before {
+      top: 28px;
+      left: auto;
+      right: calc(50% + 30px);
+      width: calc(100% - 60px);
+      height: 0;
+      border-left: 0;
+      border-top: 1.3px solid color-mix(in srgb, var(--muted) 64%, var(--paper));
+    }
+  }
+
+  /* The stack as one line through its layers. Each row draws its own piece, so
+     the line starts at the first drawing and ends at the last. */
+  .spine > li {
+    @apply relative grid grid-cols-[56px_minmax(0,1fr)] items-center gap-x-7 gap-y-1 py-3.5 md:grid-cols-[56px_minmax(0,1fr)_minmax(0,1.7fr)];
+  }
+  .spine > li::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 28px;
+    border-left: 1.3px solid color-mix(in srgb, var(--muted) 64%, var(--paper));
+  }
+  .spine > li:first-child::before { top: 50%; }
+  .spine > li:last-child::before { bottom: 50%; }
+  .spine svg {
+    @apply relative row-span-2 bg-paper md:row-span-1;
+  }
+  .commas li {
+    @apply inline;
+  }
+  .commas li:not(:last-child)::after {
+    content: ", ";
+  }
+
   .prose-post {
     @apply max-w-none pt-10 text-base leading-9 text-muted;
   }
