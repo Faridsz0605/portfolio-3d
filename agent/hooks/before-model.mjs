@@ -1,6 +1,7 @@
 // Second hook: without enough sources there is nothing to say, so no model is called.
 import { search } from "../search.mjs";
 import { foreign, normalize, terms } from "../text.mjs";
+import { toolsIn, toolsNamed } from "./attribution.mjs";
 
 export const MIN_COVERAGE = 0.6;
 const MIN_FOCUS = 0.5;
@@ -27,9 +28,13 @@ export const selectSources = (chunks, { message, history, locale }) => {
     const found = search(chunks, query, locale, own ? earlier : []);
     const covered = found.chunks.length > 0 && (found.coverage >= MIN_COVERAGE || found.focus >= MIN_FOCUS);
     if (!covered && !MENTIONS_HIM.test(normalize(message).replace(/[?!.\s]+$/, ""))) return null;
+    // Asked about a tool, a model given other projects puts the tool in them.
+    const tools = toolsNamed(query, toolsIn(chunks));
+    const using = chunks.filter((c) => toolsNamed(`${c.title}\n${c.text}`, toolsIn(chunks)).some((t) => tools.includes(t)));
+    const chosen = tools.length ? search(using, query, locale, own ? earlier : []).chunks : [];
     // Most questions need to know who he is, whatever words they use.
     const overview = chunks.filter((c) => c.locale === locale && OVERVIEW.slice(0, covered ? 1 : 2).includes(c.id));
-    const sources = [...new Set([...found.chunks, ...overview])];
+    const sources = [...new Set([...(chosen.length ? chosen : found.chunks), ...overview])];
     return sources.length ? sources : null;
   } catch {
     return null;

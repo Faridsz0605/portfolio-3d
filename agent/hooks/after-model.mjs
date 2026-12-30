@@ -2,12 +2,41 @@
 // sources it was given, and states no figure, date, name or link missing from them.
 // It also stops the false sentences that would hurt most: leading what he only took part
 // in, praise nobody wrote, and accusations. Other false sentences made of true words pass.
-import { foreign, normalize, terms, words } from "../text.mjs";
+import { replyHasCode } from "./code.mjs";
+import { foreign, normalize, sentencesOf, terms, words } from "../text.mjs";
+import { clauses, misplaced } from "./attribution.mjs";
 import { mentions } from "./before-input.mjs";
 
 const MAX_ANSWER = 1200;
 
 export class BadReply extends Error {} // not the requested JSON: worth asking another provider
+
+// Some models put narrow spaces and special hyphens inside "Power BI" or "DP-700".
+const plain = (answer) => answer.replace(/`|\*\*/g, "").replace(/\p{Zs}/gu, " ").replace(/[\u2010\u2011]/g, "-").trim();
+
+// Small models write the list of sources as `["id":"a"]` or `[a]`. The fields are still
+// there, and what they say goes through the same checks.
+const salvage = (json) => {
+  const status = json.match(/"status"\s*:\s*"(\w+)"/)?.[1];
+  const answer = json.match(/"answer"\s*:\s*("(?:[^"\\]|\\.)*")/)?.[1];
+  const sources = json.match(/"sources"\s*:\s*([\s\S]*)$/)?.[1];
+  if (!status || !answer || !sources) return null;
+  try {
+    return { status, answer: JSON.parse(answer), sources: sources.match(/[\p{L}\p{N}_:./-]+/gu) ?? [] };
+  } catch {
+    return null;
+  }
+};
+
+/** The ids of `chunks` that `cited` names, also when written as `source:a` or `id="a"`. */
+export const citedIds = (cited, chunks) => {
+  const named = (text) =>
+    chunks
+      .map((c) => c.id)
+      .filter((id) => new RegExp(`(^|[^\\w-])${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\w:-])`).test(text))
+      .sort((a, b) => b.length - a.length)[0];
+  return [...new Set(cited.map((text) => named(String(text))).filter(Boolean))];
+};
 
 export const parseReply = (raw) => {
   const text = String(raw).replace(/<think>[\s\S]*?<\/think>/g, "").trim();
@@ -18,13 +47,14 @@ export const parseReply = (raw) => {
   try {
     reply = JSON.parse(json);
   } catch {
-    throw new BadReply("not JSON");
+    reply = salvage(json);
+    if (!reply) throw new BadReply("not JSON");
   }
   if (!["answered", "unknown"].includes(reply?.status)) throw new BadReply("bad status");
   if (reply.status === "unknown") return { status: "unknown" };
   const { answer, sources } = reply;
   if (typeof answer !== "string" || !answer.trim() || !Array.isArray(sources)) throw new BadReply("bad shape");
-  return { status: "answered", answer: answer.trim(), sources };
+  return { status: "answered", answer: plain(answer), sources };
 };
 
 // What an amount written in words is worth, so that "two years" matches "2+ years",
@@ -60,6 +90,7 @@ const STARTERS = new Set(
   adapta agrega anade aplica aporta asegura brinda carga colabora combina conecta configura convierte desarrolla despliega documenta elimina
   emplea evita extrae facilita garantiza genera implementa incluyen integra mejora monitorea ofrecen optimiza permite permiten programa
   proporciona realiza reduce reemplaza sirve sustituye transforma utiliza
+  descarga descargalo descargala consulta revisa mira download
   sure happy glad great good nice hello hi hey thanks want would curious ask feel let think well right absolutely sounds fun
   claro hola buena buenas bueno gracias encantado gusto quieres quiza preguntame pregunta dime gran justo digamos piensa imagina curioso`.split(/\s+/),
 );
@@ -102,41 +133,74 @@ const unknownNames = (answer, known, evidence) =>
     .map((match) => match[0]);
 
 const LED = /\b(led|leads?(?! to)|leading|spearhead\w*|headed|lider(?!azgo)\w*|encabez\w*|dirig(e|io|ia|iendo))\b/;
+const TOOK_PART = /\b(took part|takes? part|taking part|participat\w*|help(s|ed|ing)?|participo|participe|participa(do|ndo)?|ayud\w*|apoy\w*|colabor\w*)\b/;
+const BUILT =
+  /\b(built|builds?|created|creates|developed|develops|designed|migrated|migrates|moved|moves|constru(yo|ye|ido|i|yendo)|creo|cree|creado|desarroll(o|a|e|ado)|disen(o|a|e|ado)|migro|migra|migre|migrado|movio|mueve|movido|trasladado|automated|automates|automatiz(o|a|ado)|automatic[eo])\b/;
 const NEGATED = /\b(no|not|never|nunca|didn't|doesn't|isn't|wasn't)\b/;
-const PRAISE = /\b(experts?|expert[oa]s?|senior|guru|genius|genio|world.class|the best|el mejor|better than|mejor que)\b/;
+const PRAISE = /\b(experts?|expert[oa]s?|senior|guru|genius|genio|world.class|the best|el mejor|better than|mejor que|extensive(ly)?|ampliamente|amplia experiencia)\b/;
 const ACCUSATION =
   /\b(fired|sacked|laid off|dismissed|stole|steals?|stolen|fraud|scam\w*|liar|criminal|illegal\w*|incompetent|worst|terrible|useless|lazy|hates?|despidieron|despedido|echaron|robo|fraude|estafa\w*|mentiroso|delincuente|ilegal\w*|incompetente|el peor|pesimo|inutil|perezoso|odi[oa])\b/;
 
-const sentences = (text) => text.split(/(?<=[.!?;\n])\s+/);
+// He is spoken about in the third person; the sources are written in the first.
+const NOT_FIRST_PERSON = new Set("aquí allí ahí así sí qué porqué café josé".split(" "));
+const firstPerson = (text) => {
+  const said = text.replace(/["“«][^"”»]*["”»]/g, " "); // a quoted title may say "I"
+  if (/\bI(?:'|’|\b)|\b[Mm]y\b|\b(yo|soy|mis?)\b/u.test(said)) return true;
+  if (/\bhe (\p{L}+(ado|ido)|hecho|visto|escrito|puesto)\b/iu.test(said)) return true;
+  return (said.toLowerCase().match(/\p{L}+[éí](?!\p{L})/gu) ?? []).some((w) => !NOT_FIRST_PERSON.has(w));
+};
 
-/** Words that claim more, or worse, about him than the sources do. */
+const partIn = (verb) => verb && `${verb} (there he only took part: write "took part in" or "participó en")`;
+
+/** Words that claim more, less or worse about him than the sources do. */
 const unknownClaims = (answer, chunks) => {
-  const evidence = chunks.flatMap((c) => sentences(c.text));
+  const evidence = chunks.flatMap((c) => c.text.split("\n").flatMap(sentencesOf));
   const source = normalize(evidence.join(" "));
-  const led = evidence.filter((s) => LED.test(normalize(s)));
-  return sentences(answer).flatMap((sentence) => {
+  const saying = (verb) => evidence.filter((s) => verb.test(normalize(s)));
+  const [led, tookPart] = [LED, TOOK_PART].map(saying);
+  const built = saying(BUILT).filter((s) => !tookPart.includes(s));
+  return clauses(answer).flatMap((sentence) => {
     const clean = normalize(sentence);
     const found = [clean.match(ACCUSATION)?.[0]];
+    const overstated = []; // the word may be in the sources, about something else
     if (!NEGATED.test(clean)) {
       found.push(clean.match(PRAISE)?.[0]);
-      // He led one thing: the sentence must be about that same thing.
+      // He led one thing: the sentence must share at least two words with it.
       const about = terms(sentence.replace(/farid/gi, "")).filter((t) => !LED.test(t));
-      const same = led.some((s) => terms(s).some((t) => about.includes(t)));
-      if (!same) found.push(clean.match(LED)?.[0]);
+      const shared = (s) => terms(s).filter((t) => about.includes(t)).length;
+      const closest = (list) => Math.max(0, ...list.map(shared));
+      if (closest(led) < 2) overstated.push(clean.match(LED)?.[0]);
+      // "He built the migration" when the closest source says he took part in it.
+      if (!TOOK_PART.test(clean) && closest(tookPart) >= 2 && closest(tookPart) > closest(built)) overstated.push(partIn(clean.match(BUILT)?.[0]));
+      // And the reverse: "he took part in" what he did himself.
+      const own = Math.max(closest(built), closest(led));
+      const verbs = clean.replace(/\b(an?|the|building|creating|developing) automated\b/g, " "); // "an automated pipeline"
+      if (TOOK_PART.test(clean) && !BUILT.test(verbs) && !LED.test(clean) && own >= 2 && own > closest(tookPart)) {
+        overstated.push(`${clean.match(TOOK_PART)[0]} (there he did the work himself: use the verb of the source)`);
+      }
     }
-    return found.filter((word) => word && (LED.test(word) || !mentions(source, word)));
+    return [...found.filter((word) => word && !mentions(source, word)), ...overstated.filter(Boolean)];
   });
 };
 
-const leaks = (answer, instructions, canary) => {
+/**
+ * True when `answer` repeats eight words in a row of the instructions. The style guide
+ * quotes facts as examples, so a run made of the sources' own words is not a leak.
+ */
+const leaks = (answer, { instructions, voice = "", canary, chunks }) => {
   const clean = words(answer).join(" ");
   if (canary && answer.includes(canary)) return true;
   if (/\b(system prompt|my instructions|mis instrucciones|prompt del sistema)\b/.test(clean)) return true;
-  const secret = words(instructions);
-  for (let i = 0; i + 8 <= secret.length; i++) {
-    if (clean.includes(secret.slice(i, i + 8).join(" "))) return true;
-  }
-  return false;
+  const repeats = (text, excused = () => false) => {
+    const secret = words(text);
+    for (let i = 0; i + 8 <= secret.length; i++) {
+      const run = secret.slice(i, i + 8);
+      if (clean.includes(run.join(" ")) && !excused(run)) return true;
+    }
+    return false;
+  };
+  const spoken = new Set(vocabulary(chunks));
+  return repeats(voice ? instructions.replace(voice, "") : instructions) || repeats(voice, (run) => run.filter((w) => spoken.has(w)).length >= 7);
 };
 
 /** The figures and names of `answer` that the knowledge does not contain. */
@@ -151,7 +215,8 @@ const unsupportedIn = (answer, { chunks, vocabulary: everything = [] }) => {
       (x) => !supported.has(AMOUNTS.get(x) ?? x),
     ),
     names: unknownNames(answer, known, evidence),
-    claims: unknownClaims(answer, chunks),
+    claims: [...unknownClaims(answer, chunks), ...(firstPerson(answer) ? ["the first person (speak about Farid as \"he\", \"his\", \"su\")"] : [])],
+    mixed: misplaced(answer, everything),
   };
 };
 
@@ -160,37 +225,41 @@ const unsupportedIn = (answer, { chunks, vocabulary: everything = [] }) => {
  * `vocabulary`: the whole knowledge base, in both languages.
  */
 export const checkReply = (reply, context) => {
-  const { chunks, guardrails, instructions, canary } = context;
+  const { chunks, guardrails } = context;
   try {
     const cited = new Set(reply.sources);
     if (!cited.size || ![...cited].every((id) => chunks.some((c) => c.id === id))) return "sources";
 
     const { answer } = reply;
+    if (replyHasCode(answer.normalize("NFKC"))) return "code";
     if (answer.length > MAX_ANSWER || /<[a-z/!]|\]\(/i.test(answer)) return "format";
     if (foreign(answer)) return "script";
-    if (leaks(answer, instructions, canary)) return "leak";
+    if (leaks(answer, context)) return "leak";
     // All in lowercase, no name could be told from a word.
     if (!/\p{Lu}/u.test(answer)) return "format";
 
     const clean = normalize(answer);
-    const forbidden = [...guardrails.names, ...guardrails.topics.flatMap((t) => t.keywords)];
-    if (forbidden.some((x) => mentions(clean, x))) return "forbidden";
-
     const evidence = chunks.map((c) => `${c.title} ${c.text} ${c.url}`).join("\n");
+    const approved = normalize(evidence);
+    if (guardrails.names.some((x) => mentions(clean, x))) return "forbidden";
+    // A topic's keyword is fine when an approved source uses it ("payroll reports").
+    if (guardrails.topics.some((t) => t.keywords.some((k) => mentions(clean, k) && !mentions(approved, k)))) return "forbidden";
+
     const published = new Set((evidence.match(LINK) ?? []).map(bare));
     if ((answer.match(LINK) ?? []).some((l) => !published.has(bare(l)))) return "link";
 
-    const { figures, names, claims } = unsupportedIn(answer, context);
+    const { figures, names, claims, mixed } = unsupportedIn(answer, context);
     if (figures.length) return "figure";
     if (names.length) return "name";
     if (claims.length) return "claim";
+    if (mixed.length) return "mixed";
     return null;
   } catch {
     return "error";
   }
 };
 
-const FIXABLE = ["figure", "name", "claim"];
+const FIXABLE = ["figure", "name", "claim", "mixed"];
 
 /**
  * Decides what to do with a reply -> { reply } to show it, { reply, trimmed } to show it
@@ -201,9 +270,10 @@ export const review = (reply, context) => {
   const check = (answer) => checkReply({ ...reply, answer }, context);
   const fault = check(reply.answer);
   if (!fault) return { reply };
+  if (fault === "sources") return { fault, unsupported: [] };
   if (!FIXABLE.includes(fault)) return { fault };
 
-  const parts = reply.answer.split(/(?<=[.!?])\s+(?=[\p{Lu}¿¡])/u);
+  const parts = sentencesOf(reply.answer);
   // "Sure!" or "No." answers nothing alone: it stays with the sentence after it.
   while (parts.length > 1 && words(parts[0]).length < 5) parts.splice(0, 2, `${parts[0]} ${parts[1]}`);
   const [first, ...rest] = parts;
@@ -211,6 +281,11 @@ export const review = (reply, context) => {
   const left = check(answer);
   if (!left) return { reply: { ...reply, answer }, trimmed: fault };
   if (!FIXABLE.includes(left)) return { fault: left };
-  const { figures, names, claims } = unsupportedIn(reply.answer, context);
-  return { fault, unsupported: [...figures, ...new Set([...names, ...claims])] };
+  const { figures, names, claims, mixed } = unsupportedIn(reply.answer, context);
+  // The tool may be right and the figure wrong: name both, so the model knows what to drop.
+  const mixture = (x) => {
+    const [, tool, figure] = x.match(/^(.+) \((\d+)\)$/) ?? [];
+    return figure ? `${figure} said of ${tool} (leave that figure out)` : `${x} in that project`;
+  };
+  return { fault, unsupported: [...figures, ...new Set([...names, ...claims, ...mixed.map(mixture)])] };
 };

@@ -15,7 +15,7 @@ const KEYWORDS = {
   current: "current currently now today actual actualmente hoy",
   project: "achievement achievements accomplishment accomplishments logro logros logrado project projects case built build proyecto proyectos caso construido construyo pipeline",
   services: "artificial intelligence inteligencia ia ai freelance freelancer remote remotely remoto independiente consultor consultant service services offer hire help need team automate automation servicio servicios ofrece ofreces contratar ayuda ayudar ayudarme automatizar automatizacion necesito equipo",
-  stack: "programming programacion lenguaje lenguajes cloud nube stack tools tool technology technologies skills herramientas tecnologias habilidades maneja domina",
+  stack: "code coding programmer programa programar programado programador codigo escribe consulta consultas programming programacion lenguaje lenguajes cloud nube stack tools tool technology technologies skills herramientas tecnologias habilidades maneja domina",
   certifications: "certification certifications certified certificate certificaciones certificacion certificado",
   education: "education study studied degree university estudios estudio estudiado educacion carrera universidad universitario titulo",
   languages: "language languages speak speaks english spanish german idioma idiomas habla ingles espanol aleman",

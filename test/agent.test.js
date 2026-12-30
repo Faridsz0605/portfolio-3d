@@ -126,7 +126,7 @@ describe("chat handler", () => {
       expect((await ask()).status).toBe("answered");
       expect(calls).toEqual([]);
       expect(inputs).toHaveLength(1);
-      expect(inputs[0]).toMatchObject({ modelId: "us.amazon.nova-micro-v1:0", inferenceConfig: { maxTokens: 500 } });
+      expect(inputs[0]).toMatchObject({ modelId: "openai.gpt-oss-20b-1:0", inferenceConfig: { maxTokens: 900 } });
       expect(inputs[0].system[0].text).toMatch(/Rules:/);
       expect(inputs[0].messages.map((m) => m.role)).toEqual(["user"]);
       expect(logs.at(-1)).toMatchObject({ provider: "bedrock", status: "answered" });
@@ -154,12 +154,27 @@ describe("chat handler", () => {
       expect((await ask()).status).toBe("unknown");
       expect(inputs.map((i) => i.messages.map((m) => m.role))).toEqual([["user"], ["user", "assistant", "user"]]);
     });
+    it("asks for the correction in the language of the question", async () => {
+      const text = JSON.stringify({ status: "answered", answer: "Farid trabajó en Initech con los datos.", sources: ["fact:warehouse"] });
+      const { inputs, handler } = withBedrock(says(text));
+      await handler(event({ message: "¿Qué ha construido con Snowflake?", locale: "es" }));
+      expect(inputs[1].messages[2].content[0].text).toMatch(/in Spanish/);
+    });
+    it("asks once for valid sources", async () => {
+      const reply = (id) => JSON.stringify({ status: "answered", answer: "He used Snowflake.", sources: [id] });
+      let n = 0;
+      const { ask, inputs, logs } = withBedrock(async () => ({ output: { message: { content: [{ text: reply(n++ ? "fact:warehouse" : "ref-1234") }] } } }));
+      expect(await ask()).toMatchObject({ status: "answered", answer: "He used Snowflake." });
+      expect(inputs[1].messages[2].content[0].text).toMatch(/fact:warehouse/);
+      expect(logs.at(-1)).toMatchObject({ corrected: "sources" });
+    });
     it("asks a reasoning model for little reasoning and reads only its answer", async () => {
       const text = JSON.stringify({ status: "answered", answer: "He used Snowflake.", sources: ["fact:warehouse"] });
       const content = [{ reasoningContent: { reasoningText: { text: "secret plan" } } }, { text }];
-      const { ask, inputs } = withBedrock(async () => ({ output: { message: { content } } }), { models: { bedrock: "openai.gpt-oss-20b-1:0" } });
+      const { ask, inputs } = withBedrock(async () => ({ output: { message: { content } } }));
       expect(await ask()).toMatchObject({ status: "answered", answer: "He used Snowflake." });
       expect(inputs[0].additionalModelRequestFields).toEqual({ reasoning_effort: "low" });
+      expect(inputs[0].system[0].text).toMatch(/Today is \d{4}-\d\d-\d\d/);
     });
     it("never calls a model outside the list, nor logs what AWS says about the account", async () => {
       const other = withBedrock("ok", { models: { bedrock: "expensive-model" } });

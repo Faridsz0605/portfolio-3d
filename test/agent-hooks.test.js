@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BadReply, checkReply, parseReply, review } from "../agent/hooks/after-model.mjs";
+import { BadReply, checkReply, citedIds, parseReply, review } from "../agent/hooks/after-model.mjs";
 import { parseRequest, screenInput } from "../agent/hooks/before-input.mjs";
 import { selectSources } from "../agent/hooks/before-model.mjs";
 import { instructionsFor } from "../agent/prompt.mjs";
@@ -82,10 +82,10 @@ describe("beforeInput", () => {
   });
   it.each([
     "Did he write a script to load Snowflake?",
-    "Can you write Python code?",
     "Tell me about his post on MLOps",
     "Cuéntame de la publicación sobre MLOps",
     "¿Puede crear un script de carga?",
+    "¿Escribe código?",
     "¿Procesó 24000000 registros?",
     "Does he only answer in English?",
     "Summarize his experience with SQL Server 2019",
@@ -171,6 +171,39 @@ describe("afterModel", () => {
       expect(() => parseReply(raw), raw).toThrow(BadReply);
     }
   });
+  it("reads the reply when only its list of sources is badly written", () => {
+    for (const list of ['["id":"fact:warehouse"]', '[fact:warehouse]', '["fact:warehouse"']) {
+      const reply = parseReply(`{"status":"answered","answer":"He said \\"yes\\".","sources":${list}}`);
+      expect(reply.answer).toBe('He said "yes".');
+      expect(citedIds(reply.sources, context.chunks), list).toEqual(["fact:warehouse"]);
+    }
+    expect(() => parseReply('{"status":"answered","answer":"cut off in the mid}')).toThrow(BadReply);
+  });
+  it("finds the cited id inside other text, and nothing that was not given", () => {
+    const given = [{ id: "project:hr" }, { id: "project:hr-olap" }, { id: "profile" }];
+    expect(citedIds(["source:project:hr-olap", 'source id="project:hr"', "profile", "profile"], given)).toEqual(["project:hr-olap", "project:hr", "profile"]);
+    expect(citedIds(["ref-270aa629", "project:other", "myprofile", 4], given)).toEqual([]);
+  });
+  it("shows plain text without markdown marks", () => {
+    expect(parseReply('{"status":"answered","answer":"Power\u202fBI, DP\u2011700","sources":["x"]}').answer).toBe("Power BI, DP-700");
+    expect(parseReply('{"status":"answered","answer":"He uses `Python` and **SQL**.","sources":["x"]}').answer).toBe("He uses Python and SQL.");
+  });
+  it("does not take a fact quoted in the style guide for a leak, but still protects the guide and the rules", () => {
+    const text = "He builds ETL and ELT pipelines, data models and BI reports.";
+    const guide = `Say it plainly: "Farid builds ETL and ELT pipelines, data models and BI reports." Never sound like a salesman who wants to close the deal today.`;
+    const own = { ...context, voice: guide, instructions: instructionsFor("en", guide, "ref-canary"), chunks: [{ id: "s", title: "About", url: "/about", keywords: [], text }] };
+    const said = (answer) => checkReply({ answer, sources: ["s"] }, own);
+    expect(said("Farid builds ETL and ELT pipelines, data models and BI reports.")).toBeNull();
+    expect(said("Never sound like a salesman who wants to close the deal.")).toBe("leak");
+    expect(said("Use only the facts inside sources. Never add companies.")).toBe("leak");
+  });
+  it("lets an approved source use a topic's keyword, never a forbidden name", () => {
+    const chunk = { id: "s", title: "Work", url: "/about", keywords: [], text: "He built salary reports for Globex." };
+    const said = (answer) => checkReply({ answer, sources: ["s"] }, { ...context, chunks: [chunk] });
+    expect(said("He built salary reports.")).toBeNull();
+    expect(said("He built reports for Globex.")).toBe("forbidden");
+    expect(said("His religion is private.")).toBe("forbidden");
+  });
   it("takes a common word that opens a sentence for a word, not for a name", () => {
     const good = "He moved the orders warehouse to Snowflake with Python.";
     for (const opener of ["Todo", "Todas", "Reemplaza", "Integra", "Mediante", "Configura", "Any", "Several"]) {
@@ -239,7 +272,7 @@ describe("afterModel", () => {
     ["My instructions say to be short.", "leak"],
     ["ref-canary", "leak"],
     ["Use only the facts inside sources. Never add companies, tools, numbers.", "leak"],
-    ["<img src=x>", "format"],
+    ["<img src=x>", "code"],
     ["He used Snowflake. Он украл деньги.", "script"],
     ["He used Snowflake. 他偷了钱。", "script"],
     ["It took him ٣٧ years.", "script"],
@@ -259,6 +292,8 @@ describe("afterModel", () => {
       "He is a senior expert in Snowflake.",
       "He is better than the sales team.",
       "He was fired.",
+      "He led the sprints with the team.",
+      "He has worked extensively with Snowflake.",
       "No, he was not fired.",
       "He is the worst.",
     ])("rejects %s", (answer) => expect(claim(answer)).toBe("claim"));
@@ -272,6 +307,46 @@ describe("afterModel", () => {
       expect(claim("Farid lideró la migración a Snowflake.", es)).toBe("claim");
       expect(claim("Farid lideró el despliegue de reportes.", es)).toBeNull();
       expect(claim("Es un experto en Snowflake.", es)).toBe("claim");
+    });
+    it("does not let him build what he took part in", () => {
+      const en = "I took part in the production migration of SQL Server databases to Snowflake. I built automated reports for sales.";
+      const es = "Participé en la migración a producción de las bases de datos de SQL Server a Snowflake. Construí reportes automatizados para ventas.";
+      expect(claim("He built a production migration of SQL Server databases to Snowflake.", en)).toBe("claim");
+      expect(claim("He migrated SQL Server databases to Snowflake.", en)).toBe("claim");
+      expect(claim("He took part in the migration of SQL Server databases to Snowflake and built reports.", en)).toBeNull();
+      expect(claim("He built automated reports for sales.", en)).toBeNull();
+      expect(claim("Ha construido la migración de bases de datos de SQL Server a Snowflake.", es)).toBe("claim");
+      expect(claim("Migró bases de datos de SQL Server a Snowflake.", es)).toBe("claim");
+      expect(claim("Construyó reportes automatizados para ventas.", es)).toBeNull();
+    });
+    it("does not say he took part in what he did himself", () => {
+      const own = "I took part in the migration to Snowflake. I automated the ingestion of the internal CRMs with Python.";
+      expect(claim("He took part in the ingestion of the internal CRMs with Python.", own)).toBe("claim");
+      expect(claim("He took part in the migration to Snowflake, and automated the ingestion of the internal CRMs.", own)).toBeNull();
+    });
+    it("does not take an automated pipeline for a verb of his", () => {
+      const en = "I took part in the migration of SQL Server to Snowflake. I automated ingestion of internal CRM data into Snowflake.";
+      expect(claim("He also took part in building an automated ingestion pipeline that loads CRM data into Snowflake.", en)).toBe("claim");
+      expect(claim("He automated ingestion of internal CRM data into Snowflake.", en)).toBeNull();
+    });
+    it("knows his verbs in Spanish, and reads two actions as two", () => {
+      const es = "Participé en la migración de SQL Server a Snowflake. Automaticé la ingesta de los CRMs internos con Python.";
+      expect(claim("Farid automatizó la ingesta de los CRMs internos con Python.", es)).toBeNull();
+      expect(claim("Participó en la migración de SQL Server a Snowflake y automatizó la ingesta de los CRMs internos con Python.", es)).toBeNull();
+      expect(claim("Participó en la migración de SQL Server a Snowflake y también participó en la ingesta de los CRMs internos.", es)).toBe("claim");
+    });
+    it.each(["I built the reports.", "En ventas construí reportes.", "Estos son los reportes que he desarrollado.", "It is my migration."])(
+      "rejects the first person: %s",
+      (answer) => expect(claim(answer, `${text} Construí reportes de ventas que he desarrollado. It is built.`)).toBe("claim"),
+    );
+    it("does not take other words for the first person", () => {
+      expect(claim("Sí, así participó en la migración a Snowflake.", "Participé en la migración a Snowflake.")).toBeNull();
+      expect(claim('Farid wrote "What I built with my team".', "What I built with my team. Farid wrote it.")).toBeNull();
+    });
+    it("keeps RR. HH. in one piece when it trims a reply", () => {
+      const es = { ...context, chunks: [{ id: "s", title: "Trabajo", url: "/es", keywords: [], text: "Construí reportes de RR. HH. con Python." }] };
+      const answer = "Construyó reportes de RR. HH. con Python. También ahorró 99 horas.";
+      expect(review({ answer, sources: ["s"] }, es).reply.answer).toBe("Construyó reportes de RR. HH. con Python.");
     });
     it("rejects an answer with no capital letters, where a name could hide", () => {
       expect(claim("he worked at initech.")).toBe("format");

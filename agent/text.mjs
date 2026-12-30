@@ -18,6 +18,9 @@ export const normalize = (value) =>
  */
 export const foreign = (value) => /(?!\p{Script=Latin})\p{L}|(?![0-9])\p{N}/u.test(value);
 
+/** Splits into sentences, without taking "RR. HH." or "EE. UU." for the end of one. */
+export const sentencesOf = (text) => String(text).split(/(?<=[.!?;\n])(?<!(?:^|[\s(])(?:RR|HH|EE|UU|Dr|Sr|Ing|vs|etc)\.)\s+/u).filter(Boolean);
+
 export const words = (value) => normalize(value).match(/[a-z0-9]+/g) ?? [];
 
 // "pipelines"/"pipeline", "certificaciones"/"certificacion" and "reportes"/"reporte" must meet.

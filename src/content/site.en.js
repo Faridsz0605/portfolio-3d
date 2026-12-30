@@ -313,7 +313,7 @@ const site = {
       {
         name: "Universidad Santo Tomás",
         place: "Bucaramanga, Colombia",
-        detail: "Economics",
+        detail: "Economics degree",
         date: "January 2021 – May 2026",
       },
       {
