@@ -2,7 +2,7 @@
 
 ## Amazon Bedrock (first choice)
 
-Chosen by Farid on 2026-12-30: free quotas ran out or were saturated too often. **Not yet tried with the real account**; run the checks in [agent.md](agent.md#turn-bedrock-on) before trusting it.
+Chosen by Farid on 2026-12-30: free quotas ran out or were saturated too often. Farid confirmed that day that the account can call Bedrock; answer quality is still to be measured with the evals in [agent.md](agent.md#turn-bedrock-on).
 
 Price in us-east-1, from the AWS price list of 2026-12-29. A question is about 2,500 tokens in and 500 out.
 
@@ -15,7 +15,7 @@ Price in us-east-1, from the AWS price list of 2026-12-29. A question is about 2
 
 - **Worst case**: the daily limit is 500 questions, each at most two calls. With Nova Micro and replies capped at 500 tokens that is under 0.20 USD a day (about 6 USD a month) if someone used up the limit every day. AWS Budgets only sends an email; the daily limit is what stops the spending.
 - **Bedrock Guardrails is not used**: charged per check and per 1,000 characters, it would cost several times the model. The hooks in `agent/hooks/` cost nothing.
-- Neither model needs an AWS Marketplace subscription ([model access](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html)). Some new accounts have an applied quota of 0 tokens and get `ThrottlingException` on the first call; AWS has to raise it. Farid's account had 0 on 2026-12-30: the on-demand Nova Micro quota is not adjustable there, the cross-region one is, which is why the default model is the `us.` profile. It may answer from Virginia, Ohio or Oregon.
+- Neither model needs an AWS Marketplace subscription ([model access](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html)). Some new accounts have an applied quota of 0 tokens and get `ThrottlingException` on the first call; AWS has to raise it. Farid's account started at 0: the on-demand Nova Micro quota is not adjustable there, the cross-region one is, which is why the default model is the `us.` profile. It may answer from Virginia, Ohio or Oregon.
 - [Nova Micro](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-micro.html) dates from December 2024 and can be retired with six months of notice.
 
 ## Free providers (backup)
