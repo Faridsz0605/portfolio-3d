@@ -130,6 +130,9 @@ const unknownNames = (answer, known, evidence) =>
     .map((match) => match[0]);
 
 const LED = /\b(led|leads?(?! to)|leading|spearhead\w*|headed|lider(?!azgo)\w*|encabez\w*|dirig(e|io|ia|iendo))\b/;
+const TOOK_PART = /\b(took part|takes? part|taking part|participat\w*|help(s|ed|ing)?|participo|participe|participa(do|ndo)?|ayud\w*|apoy\w*|colabor\w*)\b/;
+const BUILT =
+  /\b(built|builds?|created|creates|developed|develops|designed|migrated|migrates|moved|moves|constru(yo|ye|ido|i|yendo)|creo|cree|creado|desarroll(o|a|e|ado)|disen(o|a|e|ado)|migro|migra|migre|migrado|movio|mueve|movido|trasladado)\b/;
 const NEGATED = /\b(no|not|never|nunca|didn't|doesn't|isn't|wasn't)\b/;
 const PRAISE = /\b(experts?|expert[oa]s?|senior|guru|genius|genio|world.class|the best|el mejor|better than|mejor que|extensive(ly)?|ampliamente|amplia experiencia)\b/;
 const ACCUSATION =
@@ -141,19 +144,24 @@ const sentences = (text) => text.split(/(?<=[.!?;\n])\s+/);
 const unknownClaims = (answer, chunks) => {
   const evidence = chunks.flatMap((c) => sentences(c.text));
   const source = normalize(evidence.join(" "));
-  const led = evidence.filter((s) => LED.test(normalize(s)));
+  const saying = (verb) => evidence.filter((s) => verb.test(normalize(s)));
+  const [led, tookPart] = [LED, TOOK_PART].map(saying);
+  const built = saying(BUILT).filter((s) => !tookPart.includes(s));
   return sentences(answer).flatMap((sentence) => {
     const clean = normalize(sentence);
     const found = [clean.match(ACCUSATION)?.[0]];
+    const overstated = []; // the word may be in the sources, about something else
     if (!NEGATED.test(clean)) {
       found.push(clean.match(PRAISE)?.[0]);
       // He led one thing: the sentence must share at least two words with it.
       const about = terms(sentence.replace(/farid/gi, "")).filter((t) => !LED.test(t));
       const shared = (s) => terms(s).filter((t) => about.includes(t)).length;
-      const same = led.some((s) => shared(s) >= 2);
-      if (!same) found.push(clean.match(LED)?.[0]);
+      const closest = (list) => Math.max(0, ...list.map(shared));
+      if (closest(led) < 2) overstated.push(clean.match(LED)?.[0]);
+      // "He built the migration" when the closest source says he took part in it.
+      if (!TOOK_PART.test(clean) && closest(tookPart) >= 2 && closest(tookPart) > closest(built)) overstated.push(clean.match(BUILT)?.[0]);
     }
-    return found.filter((word) => word && (LED.test(word) || !mentions(source, word)));
+    return [...found.filter((word) => word && !mentions(source, word)), ...overstated.filter(Boolean)];
   });
 };
 

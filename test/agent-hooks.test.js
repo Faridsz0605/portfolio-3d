@@ -308,6 +308,17 @@ describe("afterModel", () => {
       expect(claim("Farid lideró el despliegue de reportes.", es)).toBeNull();
       expect(claim("Es un experto en Snowflake.", es)).toBe("claim");
     });
+    it("does not let him build what he took part in", () => {
+      const en = "I took part in the production migration of SQL Server databases to Snowflake. I built automated reports for sales.";
+      const es = "Participé en la migración a producción de las bases de datos de SQL Server a Snowflake. Construí reportes automatizados para ventas.";
+      expect(claim("He built a production migration of SQL Server databases to Snowflake.", en)).toBe("claim");
+      expect(claim("He migrated SQL Server databases to Snowflake.", en)).toBe("claim");
+      expect(claim("He took part in the migration of SQL Server databases to Snowflake and built reports.", en)).toBeNull();
+      expect(claim("He built automated reports for sales.", en)).toBeNull();
+      expect(claim("Ha construido la migración de bases de datos de SQL Server a Snowflake.", es)).toBe("claim");
+      expect(claim("Migró bases de datos de SQL Server a Snowflake.", es)).toBe("claim");
+      expect(claim("Construyó reportes automatizados para ventas.", es)).toBeNull();
+    });
     it("rejects an answer with no capital letters, where a name could hide", () => {
       expect(claim("he worked at initech.")).toBe("format");
     });
