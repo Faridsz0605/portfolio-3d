@@ -45,6 +45,6 @@ export const correctionFor = (reply, unsupported, ids, locale) => [
     role: "user",
     content: !unsupported.length
       ? `That reply cannot be shown: "sources" must list ids from <sources>, such as ${JSON.stringify(ids.slice(0, 3))}. Write the JSON object again with the ids you used, and the same answer.`
-      : `That reply cannot be shown: the sources do not contain ${unsupported.map((x) => JSON.stringify(x)).join(", ")}. Write the JSON object again without that, using names and figures exactly as the sources write them. ${locale === "es" ? 'Keep "answer" in Spanish and in the third person: "ha desarrollado", "su portafolio", never "he desarrollado" or "mi portafolio".' : 'Keep "answer" in English and in the third person: "he has built", "his portfolio".'}`,
+      : `That reply cannot be shown: the sources do not contain ${unsupported.map((x) => JSON.stringify(x)).join(", ")}. Write the JSON object again without that, using names and figures exactly as the sources write them. ${locale === "es" ? 'Keep "answer" in Spanish and in the third person: "su portafolio", never "mi portafolio".' : 'Keep "answer" in English and in the third person: "his portfolio", never "my portfolio".'}`,
   },
 ];

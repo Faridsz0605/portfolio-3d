@@ -325,6 +325,11 @@ describe("afterModel", () => {
       expect(claim("He took part in the ingestion of the internal CRMs with Python.", own)).toBe("claim");
       expect(claim("He took part in the migration to Snowflake, and automated the ingestion of the internal CRMs.", own)).toBeNull();
     });
+    it("does not take an automated pipeline for a verb of his", () => {
+      const en = "I took part in the migration of SQL Server to Snowflake. I automated ingestion of internal CRM data into Snowflake.";
+      expect(claim("He also took part in building an automated ingestion pipeline that loads CRM data into Snowflake.", en)).toBe("claim");
+      expect(claim("He automated ingestion of internal CRM data into Snowflake.", en)).toBeNull();
+    });
     it("knows his verbs in Spanish, and reads two actions as two", () => {
       const es = "Participé en la migración de SQL Server a Snowflake. Automaticé la ingesta de los CRMs internos con Python.";
       expect(claim("Farid automatizó la ingesta de los CRMs internos con Python.", es)).toBeNull();

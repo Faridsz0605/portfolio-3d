@@ -149,7 +149,7 @@ const firstPerson = (text) => {
   return (said.toLowerCase().match(/\p{L}+[éí](?!\p{L})/gu) ?? []).some((w) => !NOT_FIRST_PERSON.has(w));
 };
 
-const partIn = (verb) => verb && `${verb} (there he took part, he did not do it alone)`;
+const partIn = (verb) => verb && `${verb} (there he only took part: write "took part in" or "participó en")`;
 
 /** Words that claim more, less or worse about him than the sources do. */
 const unknownClaims = (answer, chunks) => {
@@ -173,8 +173,9 @@ const unknownClaims = (answer, chunks) => {
       if (!TOOK_PART.test(clean) && closest(tookPart) >= 2 && closest(tookPart) > closest(built)) overstated.push(partIn(clean.match(BUILT)?.[0]));
       // And the reverse: "he took part in" what he did himself.
       const own = Math.max(closest(built), closest(led));
-      if (TOOK_PART.test(clean) && !BUILT.test(clean) && !LED.test(clean) && own >= 2 && own > closest(tookPart)) {
-        overstated.push(`${clean.match(TOOK_PART)[0]} (there he did the work himself)`);
+      const verbs = clean.replace(/\b(an?|the|building|creating|developing) automated\b/g, " "); // "an automated pipeline"
+      if (TOOK_PART.test(clean) && !BUILT.test(verbs) && !LED.test(clean) && own >= 2 && own > closest(tookPart)) {
+        overstated.push(`${clean.match(TOOK_PART)[0]} (there he did the work himself: use the verb of the source)`);
       }
     }
     return [...found.filter((word) => word && !mentions(source, word)), ...overstated.filter(Boolean)];
@@ -213,7 +214,7 @@ const unsupportedIn = (answer, { chunks, vocabulary: everything = [] }) => {
       (x) => !supported.has(AMOUNTS.get(x) ?? x),
     ),
     names: unknownNames(answer, known, evidence),
-    claims: [...unknownClaims(answer, chunks), ...(firstPerson(answer) ? ["the first person (say \"he\" or \"Farid\")"] : [])],
+    claims: [...unknownClaims(answer, chunks), ...(firstPerson(answer) ? ["the first person (speak about Farid as \"he\", \"his\", \"su\")"] : [])],
     mixed: misplaced(answer, everything),
   };
 };
