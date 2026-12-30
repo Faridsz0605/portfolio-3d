@@ -9,5 +9,5 @@ export const roleDates = {
 // Company names too long to hang beside a block. Others use the full name.
 export const shortNames = {
   "kimberly-clark": "Kimberly-Clark",
-  usta: "Santo Tomás",
+  usta: "USTA",
 };
