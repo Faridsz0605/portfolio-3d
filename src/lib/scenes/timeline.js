@@ -1,5 +1,6 @@
 import { roleDates } from "../../content/timeline.js";
 import { box, esc, line, view } from "../scene3d.js";
+import { layerStage } from "../stages.js";
 
 export const firstYear = (roles) => Math.min(...roles.flatMap((r) => roleDates[r.id]?.[0].slice(0, 4) ?? []));
 
@@ -38,7 +39,7 @@ export const draw = ({ roles, year, open, yaw, pitch, up, grow }) => {
   const blocks = roles.map((role, n) => {
     const z = -FRONT + (roles.length - 1 - n) * row + row * 0.136; // the latest role in front
     const length = (x(role.to) - x(role.from)) * Math.max(0.03, grow);
-    const solid = box(v, [x(role.from), 0, z], [length, 1.7 + up[n] * 3, row * 0.727], { on: up[n] });
+    const solid = box(v, [x(role.from), 0, z], [length, 1.7 + up[n] * 3, row * 0.727], { on: up[n], tone: layerStage(roles.length - 1 - n, roles.length) }); // oldest is raw
     const [tx, ty] = v.p([x(months) + 0.9, 0, z + row * 0.36]);
     const name = `<text x="${tx.toFixed(1)}" y="${(ty + 5).toFixed(1)}"${role.i === open ? ' class="lit"' : ""}>${esc(role.name)}</text>`;
     return { z, s: `<g data-i="${role.i}">${solid.s}${name}</g>` };

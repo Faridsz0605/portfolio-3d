@@ -62,7 +62,7 @@ const shapes = {
   net: (
     <>
       <path className="art-line" d="M12 18L28 10M12 18l16 10M12 18l16 28M12 38l16-28M12 38l16-10M12 38l16 8M28 10l17 18M28 28h17M28 46l17-18" />
-      {nodes.map(([x, y]) => <circle key={`${x}-${y}`} className="fill-signal" cx={x} cy={y} r="4" />)}
+      {nodes.map(([x, y]) => <circle key={`${x}-${y}`} className="art-node" cx={x} cy={y} r="4" />)}
     </>
   ),
   say: (

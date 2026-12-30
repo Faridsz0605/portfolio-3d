@@ -1,5 +1,6 @@
 // Line drawings in 3D: an orthographic camera (x right, y up, z towards the
 // viewer) and a few shapes that come out as SVG strings.
+import { toneClass } from "./stages.js";
 
 /** The muted line color of the drawings. */
 export const MID = "color-mix(in srgb, var(--muted) 64%, var(--paper))";
@@ -36,16 +37,16 @@ const FACES = [
 const depth = (points) => points.reduce((sum, p) => sum + p[2], 0) / points.length;
 
 /** The visible faces of a box, and how near its middle is for back-to-front sorting. */
-export const box = (v, [x, y, z], [w, h, d], { on = 0, dim = false, top } = {}) => {
+export const box = (v, [x, y, z], [w, h, d], { on = 0, dim = false, top, tone } = {}) => {
   const corners = Array.from({ length: 8 }, (_, i) => v.p([x + (i & 4 ? w : 0), y + (i & 2 ? h : 0), z + (i & 1 ? d : 0)]));
   const middle = depth(corners);
-  const tone = on > 0.5 ? " on" : dim ? " dim-face" : "";
+  const state = `${tone ? ` ${toneClass(tone)}` : ""}${on > 0.5 ? " on" : dim ? " dim-face" : ""}`;
   let s = "";
   for (const [face, side] of FACES) {
     const q = face.map((i) => corners[i]);
     const area = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]);
     if (depth(q) <= middle + 1e-6 || Math.abs(area) < 1) continue;
-    s += `<path class="face face-${side}${tone}" d="M${q.map(xy).join("L")}Z"/>`;
+    s += `<path class="face face-${side}${state}" d="M${q.map(xy).join("L")}Z"/>`;
     if (side === "top" && top) s += top(v, y + h);
   }
   return { z: v.p([x + w / 2, y + h / 2, z + d / 2])[2], s };

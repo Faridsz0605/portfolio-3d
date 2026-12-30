@@ -1,4 +1,5 @@
 import { MID, box, line, view } from "../scene3d.js";
+import { layerStage } from "../stages.js";
 
 // The written lines of the top sheet: depth and where each one ends; the first two are its title.
 const TEXT = [[-3.4, 1.2], [-2.4, 2.6], [-0.8, 3], [0.2, 2.2], [1.2, 3.1], [2.2, 2.8], [3.2, 0.8]];
@@ -14,7 +15,11 @@ export const draw = ({ yaw, pitch, spread }) => {
       TEXT.map(([z, end], k) =>
         line(v, [x - 3.5, y, z], [x + end, y, z], k < 2 ? "var(--signal)" : MID, k < 2 ? 2.6 : 1.2),
       ).join("");
-    svg += box(v, [x - 4.5, (i - 2) * spread * 1.25, -5.5], [9, 0.12, 11], { on: i === 4 ? 1 : 0, top: i === 4 ? written : undefined }).s;
+    svg += box(v, [x - 4.5, (i - 2) * spread * 1.25, -5.5], [9, 0.12, 11], {
+      on: i === 4 ? 1 : 0,
+      top: i === 4 ? written : undefined,
+      tone: layerStage(i, 5),
+    }).s;
   }
   return svg;
 };

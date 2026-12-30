@@ -1,4 +1,5 @@
 import { MID, esc, line, view } from "../scene3d.js";
+import { STAGES, toneClass } from "../stages.js";
 
 // Where the first four issuers sit; any more take their own spot on a spiral.
 const HUBS = [[-6, 4, 2], [6, 3.5, -3], [-3, -4, -5], [4, -4, 5]];
@@ -11,6 +12,7 @@ export const draw = ({ groups, lit, yaw, pitch }) => {
   const hubs = groups.map((_, i) => hubAt(i));
   const ties = hubs.flatMap((a, i) => hubs.slice(i + 1).map((b) => line(v, a, b, "var(--line)"))).join("");
 
+  let count = 0; // the stages take turns across all the dots
   const items = groups.flatMap(({ items }, i) =>
     items.map((_, k) => {
       const angle = k * 2.4 + i;
@@ -20,8 +22,10 @@ export const draw = ({ groups, lit, yaw, pitch }) => {
       const [cx, cy, near] = v.p(at);
       const close = (near + 12) / 24;
       const on = i === lit;
-      const dot = `<circle data-node cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(3 + close * 4).toFixed(1)}" style="fill:var(${on ? "--signal" : "--ink"});opacity:${(on ? 1 : 0.45 + close * 0.55).toFixed(2)}"/>`;
-      return { z: near, s: line(v, hubs[i], at, on ? "var(--signal)" : MID, on ? 1.5 : 1) + dot };
+      const stage = STAGES[count++ % STAGES.length];
+      const r = (3 + close * 4 + (on ? 1.5 : 0)).toFixed(1);
+      const dot = `<circle data-node class="${toneClass(stage)}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" style="fill:var(--tone);opacity:${(on ? 1 : 0.45 + close * 0.55).toFixed(2)}"/>`;
+      return { z: near, s: line(v, hubs[i], at, on ? `var(--${stage})` : MID, on ? 1.8 : 1) + dot };
     }),
   );
 
