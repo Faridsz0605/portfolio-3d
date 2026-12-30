@@ -93,6 +93,20 @@ Farid asked for a fresher look with the same style and palette, alluding to pipe
 | Profile and links moved from the hero to the metrics band | They leave the first view to the question and the plate |
 | The hero no longer fills the whole screen | The band below shows that the page goes on |
 
+### Second half in 3D, and a UX audit
+
+Replaces the choice to leave experience, certifications, blog and contact plain. Design: [specs/2026-12-30-segunda-mitad-3d-design.md](superpowers/specs/2026-12-30-segunda-mitad-3d-design.md).
+
+| Decision | Why |
+| --- | --- |
+| SVG with our own orthographic projection, not Three.js or CSS 3D | Same line as the plate, no dependency, a few KB; only simple shapes are needed |
+| Each piece is prerendered finished and animated by writing into the SVG | Complete without JavaScript; React never redraws a frame |
+| Role dates are declared once in `src/content/timeline.js`; "present" is the month of the build | Both languages share them, and server and browser draw the same thing |
+| The package leaves only after EmailJS accepts the message | A failed send must not look like a delivery |
+| The stack tower replaces the line of icons | One drawing per section |
+| Stack and certifications are in the drop-down menu only (with the chat on) | The bar has no room for them in one line |
+| On small screens a project's problem and result show only on its case page | Projects took almost a third of the page |
+
 ## Agent rules kept from the plan
 
 | Decision | Why |

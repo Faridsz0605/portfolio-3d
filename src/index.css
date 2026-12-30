@@ -238,7 +238,10 @@ dd.font-display {
   .scene .lit {
     fill: var(--signal);
   }
-  /* A viewBox shrinks with its column: keep the labels readable on phones. */
+  /* A viewBox shrinks with its column: keep the labels readable when it is narrow. */
+  @variant max-xl {
+    .scene text { font-size: 17px; }
+  }
   @variant max-md {
     .scene text { font-size: 20px; }
   }
