@@ -300,12 +300,19 @@ dd.font-display {
   outline: none;
 }
 
+/* A new answer arrives word by word, then its sources. */
 @media (prefers-reduced-motion: no-preference) {
-  .chat-answer {
-    animation: fade-in 0.25s ease-out;
+  .word {
+    animation: fade-in 0.4s ease-out backwards;
+  }
+  .late {
+    animation: appear 0.4s ease-out backwards;
   }
   @keyframes fade-in {
     from { opacity: 0; }
+  }
+  @keyframes appear {
+    from { opacity: 0; visibility: hidden; }
   }
 }
 
