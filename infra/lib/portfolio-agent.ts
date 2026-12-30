@@ -10,6 +10,12 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
 
+// The only models the chat may call, and so the only ones it can spend on.
+// The same list is in agent/providers.mjs (a test compares them).
+const BEDROCK_MODELS = ["us.amazon.nova-micro-v1:0", "amazon.nova-micro-v1:0", "openai.gpt-oss-20b-1:0"];
+// Where a "us." profile may send a call; the role needs the model in each of them.
+const US_PROFILE_REGIONS = ["us-east-1", "us-east-2", "us-west-2"];
+
 /**
  * The chat agent behind POST /api/chat (see docs/agent.md).
  * The browser calls API Gateway directly: only then is the source IP the visitor's
@@ -70,6 +76,26 @@ export class PortfolioAgent extends Construct {
         resources: ["llm/*", "agent/*"].map((name) =>
           stack.formatArn({ service: "ssm", resource: "parameter", resourceName: `sayagos/${name}` }),
         ),
+      }),
+    );
+
+    const modelArn = (model: string, region?: string) =>
+      stack.formatArn({ service: "bedrock", region, account: "", resource: "foundation-model", resourceName: model });
+    chat.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["bedrock:InvokeModel"],
+        resources: [
+          ...new Set(
+            BEDROCK_MODELS.flatMap((model) =>
+              model.startsWith("us.")
+                ? [
+                    stack.formatArn({ service: "bedrock", resource: "inference-profile", resourceName: model }),
+                    ...US_PROFILE_REGIONS.map((region) => modelArn(model.slice(3), region)),
+                  ]
+                : [modelArn(model, "us-east-1")],
+            ),
+          ),
+        ],
       }),
     );
 

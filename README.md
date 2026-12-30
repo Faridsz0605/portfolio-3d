@@ -8,7 +8,7 @@
 [![Vite 6](https://img.shields.io/badge/Vite-6-d8b98c?logo=vite&style=flat-square&labelColor=1a1818)](https://vite.dev)
 [![Node 22+](https://img.shields.io/badge/Node-22%2B-d8b98c?logo=nodedotjs&style=flat-square&labelColor=1a1818)](https://nodejs.org)
 [![AWS CDK](https://img.shields.io/badge/AWS-CDK-d8b98c?style=flat-square&labelColor=1a1818)](infra/README.md)
-[![LLM: Cloudflare Workers AI](https://img.shields.io/badge/LLM-Workers%20AI-d8b98c?logo=cloudflare&style=flat-square&labelColor=1a1818)](docs/llm-providers.md)
+[![LLM: Amazon Bedrock](https://img.shields.io/badge/LLM-Amazon%20Bedrock-d8b98c?style=flat-square&labelColor=1a1818)](docs/llm-providers.md)
 
 Bilingual (EN/ES) services site and portfolio at **[sayagos.tech](https://sayagos.tech)**: AI and data engineering services, case studies, an about page, a markdown blog, a CV download, a contact form and a chat that answers from the portfolio and cites its sources. Every URL is prerendered to HTML. Dark by default with a light toggle.
 
@@ -20,7 +20,7 @@ The site presents Farid's work and lets visitors ask about it. A small AI agent 
 
 1. **Publish the site.** A push to `main` runs lint, tests and builds in GitHub Actions. If they pass, the static site goes to AWS Amplify Hosting through a short-lived IAM role, so GitHub stores no AWS keys.
 2. **Load what the agent knows.** Each deploy turns the site's own content into `agent-index.json`. Extra facts live in a private folder outside git, and Farid uploads them to S3 after approving them.
-3. **Answer a question.** The browser calls API Gateway, which runs a Lambda. It checks the question and the daily limits, finds the matching facts, and sends them to a free LLM API: Cloudflare Workers AI, or OpenRouter if that fails. The reply is checked against those facts before the visitor sees it.
+3. **Answer a question.** The browser calls API Gateway, which runs a Lambda. It checks the question and the daily limits, finds the matching facts, and sends them to Amazon Bedrock, or to Cloudflare Workers AI or OpenRouter if that fails. The reply is checked against those facts before the visitor sees it.
 
 The diagram's source is [architecture.excalidraw](docs/diagrams/architecture.excalidraw); open it at [excalidraw.com](https://excalidraw.com) and export the SVG again after editing. Details: [docs/agent.md](docs/agent.md), [docs/architecture.md](docs/architecture.md).
 
@@ -35,7 +35,7 @@ The diagram's source is [architecture.excalidraw](docs/diagrams/architecture.exc
 ## Stack
 
 React 19 · Vite 6 · Tailwind CSS 4 · react-router 7 · EmailJS · Vitest · pnpm.
-Hosting: AWS Amplify Hosting + Route 53. Chat: API Gateway, Lambda, DynamoDB, S3 and free LLM providers. All defined with AWS CDK (`infra/`); the site is published by GitHub Actions on every push to `main`.
+Hosting: AWS Amplify Hosting + Route 53. Chat: API Gateway, Lambda, DynamoDB, S3 and Amazon Bedrock, with free LLM providers as backup. All defined with AWS CDK (`infra/`); the site is published by GitHub Actions on every push to `main`.
 
 ## Setup
 

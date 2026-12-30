@@ -8,7 +8,7 @@ browser ──POST /api/chat──> API Gateway (HTTP, throttled) ──> Lambda
                                                                ├─ S3: private knowledge.json
                                                                ├─ sayagos.tech/agent-index.json (public content)
                                                                ├─ SSM: keys, config
-                                                               └─ free LLM providers
+                                                               └─ Amazon Bedrock, then free LLM providers
 ```
 
 ## API
@@ -27,17 +27,17 @@ The browser calls API Gateway directly (CORS allows only `https://sayagos.tech`)
 | --- | --- | --- |
 | 1. Shape | `hooks/before-input.mjs` | over 500 characters, wrong locale, more than 3 earlier questions |
 | 2. Visitor usage | same | over 20 a day per visitor |
-| 3. Content | same | email, phone, id or card numbers, keys and passwords, injection phrasing, topics and names from `guardrails.yaml` |
+| 3. Content | same | email, phone, id or card numbers, keys and passwords, injection phrasing (also spaced out or with digits for letters), orders to write, repeat, translate or complete text, topics and names from `guardrails.yaml` |
 | 4. Sources | `hooks/before-model.mjs` | no model call when keyword search covers less than 60% of the question's words, finds less than half of them in titles or keywords, and the question does not mention Farid ("he", "his", "Farid"); or when the question has letters outside the Latin alphabet (or digits other than 0-9) |
 | 5. Total usage | `hooks/before-input.mjs` | over 500 questions a day that reach a model; refused and unanswerable ones do not count, so they cannot close the chat for others |
-| 6. Model | `providers.mjs` | 8 s per attempt and 14 s per request; HTTP error, timeout or non-JSON moves to the next provider while there is time |
-| 7. Reply | `hooks/after-model.mjs` | unknown source ids; figures, dates, names or links (any `word.tld`) missing from the sources; non-Latin letters or other digits; forbidden topics; repeated instructions; HTML or markdown links. The same amount written another way ("two years" for "2+ years") is accepted. When the only fault is a figure or name in a later sentence, that sentence is removed (`trimmed` in the log); in the first one, the model gets one chance to correct it (`corrected`) |
+| 6. Model | `providers.mjs` | 8 s per attempt and 14 s per request; HTTP or AWS error, timeout, non-JSON or the wrong language moves to the next provider while there is time |
+| 7. Reply | `hooks/after-model.mjs` | unknown source ids; figures, dates, names or links (any `word.tld`) missing from the sources; leadership of something the sources do not say he led, praise and accusations; non-Latin letters or other digits; forbidden topics; repeated instructions; HTML or markdown links. The same amount written another way ("two years" for "2+ years") is accepted. When the only fault is a figure, name or claim in a later sentence, that sentence is removed (`trimmed` in the log); in the first one, the model gets one chance to correct it (`corrected`) |
 
 Every hook refuses when it errors. A reply rejected in step 7 is replaced by a fixed answer, not retried with another provider. The model has no tools, browsing or write access.
 
 The 10-messages-per-conversation limit is in the browser only; the server is stateless.
 
-**Limits of the checks.** Step 7 matches words and numbers. It cannot tell that a sentence made of true words is false ("he did not do X"), and it does not catch a company name written in lowercase or opening a sentence with a verb-like ending. Step 3 matches patterns, so a creative rephrasing can pass; steps 4 and 7 are behind it. This is why the knowledge base holds only facts that may be said in public.
+**Limits of the checks.** Step 7 matches words and numbers. It cannot tell that a sentence made of true words is false ("he did not do X") unless it is one of the claims above, and it does not catch a company name written in lowercase or opening a sentence with a verb-like ending. Step 3 matches patterns, so a creative rephrasing can pass; steps 4 and 7 are behind it. This is why the knowledge base holds only facts that may be said in public.
 
 **Capacity.** The AWS account runs at most 10 Lambdas at once, shared with everything else in it, and too few to reserve any for the chat. The 14 s budget shortens how long a slow provider holds a slot, but enough simultaneous questions can still use all ten. After raising the quota in Service Quotas, reserve a few for the chat (`reservedConcurrentExecutions`).
 
@@ -84,6 +84,7 @@ VITE_CHAT_API_URL=http://localhost:8787/api/chat pnpm dev    # or put it in .env
 ```bash
 pnpm kb:push --dry-run     # validate and scan for secrets
 pnpm kb:eval               # mock model: retrieval, blocking, routing
+LLM_PROVIDER=bedrock LLM_PAUSE_MS=500 pnpm kb:eval --print  # real model, with the AWS CLI's credentials (about 1 cent)
 LLM_PROVIDER=openrouter LLM_KEY=… pnpm kb:eval --print     # real model; read every answer
 LLM_PROVIDER=cloudflare LLM_ACCOUNT_ID=… LLM_KEY=… pnpm kb:eval --print
 ```
@@ -123,6 +124,22 @@ Order matters. Until step 7 the site shows no chat, no agent case study and no A
 
 To remove the chat again: `gh variable delete CHAT_API_URL` and redeploy.
 
+## Turn Bedrock on
+
+1. Check that the account can call the model:
+
+   ```bash
+   aws bedrock-runtime converse --region us-east-1 --model-id us.amazon.nova-micro-v1:0 \
+     --messages '[{"role":"user","content":[{"text":"Di hola"}]}]' --query 'output.message.content[0].text'
+   ```
+
+   `ThrottlingException` on the first call means the account's quota is 0: request an increase of "Cross-region model inference tokens per minute for Amazon Nova Micro" in Service Quotas and, if it is declined, open a case with AWS Support. `AccessDeniedException` means the credentials lack `bedrock:InvokeModel`.
+2. Run the private evals: `pnpm build && LLM_PROVIDER=bedrock LLM_PAUSE_MS=500 pnpm kb:eval --print`. If they fail, repeat with `LLM_MODEL=openai.gpt-oss-20b-1:0`.
+3. `cd infra && pnpm exec cdk deploy` (new code and permission).
+4. If the config parameter has a `providers` list, add `"bedrock"` first: it overrides the default order. For the other model, add `"models":{"bedrock":"openai.gpt-oss-20b-1:0"}`.
+
+To go back without a deploy, set `"providers":["cloudflare","openrouter"]`.
+
 ## Operation
 
 | Need | Do |
@@ -148,7 +165,10 @@ Config keys and defaults are in `DEFAULT_CONFIG` (`agent/handler.mjs`). An unrea
 | --- | --- |
 | Every answer is the fallback, 503 | `ip-hash-key` missing, `knowledge.json` not uploaded, or invalid config |
 | Fallback with 200 and `"failed":"HTTP 429"` | provider quota |
-| Fallback with 200, no `failed` line | no provider has a key, or the chat is disabled |
+| `"provider":"bedrock","failed":"AccessDeniedException"` | `cdk deploy` missing, or the account has no access to the model |
+| `"provider":"bedrock","failed":"ThrottlingException"` | the account's Bedrock quota, often 0 in new accounts |
+| `"provider":"bedrock","failed":"model not allowed"` | `models.bedrock` is not in `BEDROCK_MODELS` |
+| Fallback with 200, no `failed` line | the chat is disabled, or `providers` lists only ones without a key |
 | Many `"rejected":"name"` | the model writes words the sources lack; read them with `kb:eval --print` |
 | Browser shows "can't answer", nothing in logs | CSP or CORS: redeploy the site after `cdk deploy` |
 

@@ -1,5 +1,6 @@
 // Lambda entry point: wires handler.mjs to AWS. The SDK ships with the Node runtime,
 // so the function has no dependencies to install or bundle.
+import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-runtime";
 import { DynamoDBClient, UpdateItemCommand } from "@aws-sdk/client-dynamodb";
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
@@ -9,6 +10,8 @@ import { createHandler } from "./handler.mjs";
 const { TABLE_NAME, KNOWLEDGE_BUCKET, SITE_URL } = process.env;
 const PARAMETERS = process.env.PARAMETER_PREFIX ?? "/sayagos";
 
+// One retry: the next provider is a better use of the time left than a third attempt.
+const bedrock = new BedrockRuntimeClient({ maxAttempts: 2 });
 const dynamo = new DynamoDBClient({});
 const s3 = new S3Client({});
 const ssm = new SSMClient({});
@@ -87,5 +90,6 @@ export const handler = createHandler({
     if (!key) throw new Error("ip hash key is not configured");
     return key;
   },
+  converse: (input, abortSignal) => bedrock.send(new ConverseCommand(input), { abortSignal }),
   providerKey: (name) => parameter(`llm/${name}`),
 });

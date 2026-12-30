@@ -1,14 +1,34 @@
 # LLM providers
 
+## Amazon Bedrock (first choice)
+
+Chosen by Farid on 2026-12-30: free quotas ran out or were saturated too often. Farid confirmed that day that the account can call Bedrock; answer quality is still to be measured with the evals in [agent.md](agent.md#turn-bedrock-on).
+
+Price in us-east-1, from the AWS price list of 2026-12-29. A question is about 2,500 tokens in and 500 out.
+
+| Model | USD per 1M tokens (in / out) | USD per 1,000 questions | Notes |
+| --- | --- | --- | --- |
+| `us.amazon.nova-micro-v1:0` (default) | 0.035 / 0.14 | 0.16 | cheapest of those compared that writes both languages; no JSON mode, so the parser reads the object out of the reply |
+| `openai.gpt-oss-20b-1:0` (allowed, off) | 0.07 / 0.30 | 0.33 | use it if Nova Micro fails the evals: change `models.bedrock` in the config, no deploy |
+| Gemma 3 4B | 0.04 / 0.08 | 0.14 | hardly cheaper and a smaller model; not tried |
+| Claude Haiku 5.5 (global) | 0.10 / 0.50 | 0.50 | sold through AWS Marketplace; not needed for this task |
+
+- **Worst case**: the daily limit is 500 questions, each at most two calls. With Nova Micro and replies capped at 500 tokens that is under 0.20 USD a day (about 6 USD a month) if someone used up the limit every day. AWS Budgets only sends an email; the daily limit is what stops the spending.
+- **Bedrock Guardrails is not used**: charged per check and per 1,000 characters, it would cost several times the model. The hooks in `agent/hooks/` cost nothing.
+- Neither model needs an AWS Marketplace subscription ([model access](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html)). Some new accounts have an applied quota of 0 tokens and get `ThrottlingException` on the first call; AWS has to raise it. Farid's account started at 0: the on-demand Nova Micro quota is not adjustable there, the cross-region one is, which is why the default model is the `us.` profile. It may answer from Virginia, Ohio or Oregon.
+- [Nova Micro](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-micro.html) dates from December 2024 and can be retired with six months of notice.
+
+## Free providers (backup)
+
 Review of the free providers for the public chat. **Checked on 2026-12-28; OpenRouter on 2026-12-29.** Terms and free tiers change: read the linked page again before adding or relying on one. This is a reading of the published terms by an AI coding agent, not legal advice.
 
 Source list: [open-free-llm-api/awesome-freellm-apis](https://github.com/open-free-llm-api/awesome-freellm-apis) (20 providers).
 
 Requirement for production: the terms allow serving a public chat. Training on messages is accepted only because the chat says so next to the input.
 
-## Used by the agent
+## Used by the agent as backup
 
-Order of attempts: Cloudflare, OpenRouter. Neither needs a card. A provider without a stored key is skipped.
+Order of attempts: Bedrock, Cloudflare, OpenRouter. The last two need no card. A provider without a stored key is skipped.
 
 | | Cloudflare Workers AI | OpenRouter |
 | --- | --- | --- |

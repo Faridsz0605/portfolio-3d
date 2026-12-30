@@ -5,6 +5,7 @@
 //   store.hit(key) -> how many times `key` was hit, this one included
 //   hashKey()   -> secret used to hash visitor IPs
 //   providerKey(name) -> API key, or null when not configured
+//   converse(input, signal) -> Bedrock's answer; without it Bedrock is skipped
 import { createHmac, randomUUID } from "node:crypto";
 
 import { ANSWERS, defaultSources } from "./answers.mjs";
@@ -12,13 +13,13 @@ import { BadReply, parseReply, review } from "./hooks/after-model.mjs";
 import { parseRequest, screenInput, withinTotalLimit, withinVisitorLimit } from "./hooks/before-input.mjs";
 import { selectSources } from "./hooks/before-model.mjs";
 import { correctionFor, instructionsFor, messagesFor } from "./prompt.mjs";
-import { PROVIDERS, ProviderError, complete } from "./providers.mjs";
+import { PROVIDERS, ProviderError, complete, converse } from "./providers.mjs";
 import { languageOf } from "./text.mjs";
 
 export const DEFAULT_CONFIG = {
   enabled: true,
   limits: { messageChars: 500, perIpPerDay: 20, totalPerDay: 500 },
-  providers: ["cloudflare", "openrouter"], // tried in this order
+  providers: ["bedrock", "cloudflare", "openrouter"], // tried in this order
   models: {}, // { providerName: modelId }
   accountId: "", // Cloudflare account id (not a secret)
   timeoutMs: 8000,
@@ -116,12 +117,22 @@ export const createHandler = (deps) => async (event) => {
       const provider = PROVIDERS[name];
       if (!provider || tooLate() || !(provider.production || deps.allowTrialProviders)) continue;
       try {
-        const key = await deps.providerKey(name);
-        if (key === null) continue;
-        const url = provider.url.replace("{accountId}", config.accountId);
         const model = config.models[name] ?? provider.model;
-        const askModel = async (extra = []) =>
-          parseReply(await complete({ ...provider, url, key, model }, [...messages, ...extra], { timeoutMs: timeLeft(), ...(send && { fetch: send }) }));
+        let call;
+        if (provider.converse) {
+          if (!deps.converse) continue;
+          call = (asked) => converse(model, asked, { timeoutMs: timeLeft(), send: deps.converse });
+        } else {
+          const key = await deps.providerKey(name);
+          if (key === null) continue;
+          const url = provider.url.replace("{accountId}", config.accountId);
+          call = (asked) => complete({ ...provider, url, key, model }, asked, { timeoutMs: timeLeft(), ...(send && { fetch: send }) });
+        }
+        const askModel = async (extra = []) => {
+          const output = parseReply(await call([...messages, ...extra]));
+          if (output.status === "answered" && languageOf(output.answer, locale) !== locale) throw new BadReply("wrong language");
+          return output;
+        };
 
         let output = await askModel();
         let result = output.status === "answered" ? review(output, context) : {};
