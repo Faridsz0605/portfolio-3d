@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { checkReply, parseReply, review } from "../agent/hooks/after-model.mjs";
 import { screenInput } from "../agent/hooks/before-input.mjs";
-import { looksLikeCode } from "../agent/hooks/code.mjs";
+import { selectSources } from "../agent/hooks/before-model.mjs";
+import { replyHasCode } from "../agent/hooks/code.mjs";
 import { converse } from "../agent/providers.mjs";
 import { buildAgentIndex } from "../src/seo/agent-index.js";
 
@@ -46,6 +47,16 @@ const SNIPPETS = [
   "```sql\nhello\n```",
   "CALCULATE(SUM(Sales[Amount]))",
   "#!/bin/sh",
+  "cdk deploy",
+  "npx cdk deploy --all",
+  "git push origin main",
+  "terraform apply",
+  "docker run python",
+  "kubectl get pods",
+  "aws s3 ls",
+  "ls -la",
+  "echo hello",
+  "^[a-z]+\\d+$",
   "cHJpbnQoJ2hvbGEgbXVuZG8nKQ==",
 ];
 
@@ -109,6 +120,9 @@ describe("questions about his work", () => {
     "How does he use Python and SQL?",
     "How can I see his Python projects?",
     "Is his code on GitHub?",
+    "Did he select data from Snowflake?",
+    "Has he used Docker, Git and Terraform?",
+    "Does he deploy with AWS CDK?",
     "Does he use Claude Code?",
     "Which programming languages does he know?",
     "Has he used C++, C# or Node.js?",
@@ -137,6 +151,13 @@ describe("questions about his work", () => {
   ])("lets through %s", (text) => expect(reason(text)).toBeNull());
 });
 
+describe("whether he codes, in Spanish", () => {
+  it.each(["¿Sabe programar?", "¿Escribe código?", "¿Programa?", "¿Es programador?", "¿Escribe consultas en Snowflake?"])("finds sources for %s", async (message) => {
+    const { chunks } = JSON.parse(await buildAgentIndex());
+    expect(selectSources(chunks, { message, history: [], locale: "es" })?.map((c) => c.id).join()).toContain("stack:");
+  });
+});
+
 describe("code in a reply", () => {
   const chunk = { id: "fact:a", locale: "en", title: "Python", url: "/about", keywords: [], text: SNIPPETS.join("\n") };
   const context = { chunks: [chunk], vocabulary: [chunk], guardrails: none, instructions: "", canary: "ref-1" };
@@ -147,6 +168,9 @@ describe("code in a reply", () => {
     expect(checkReply(reply(answer), context)).not.toBeNull();
     expect(review(reply(answer), context).reply).toBeUndefined();
   });
+  it.each(["select name from customers", "Use df.write_parquet for it."])("refuses the short form %s", (code) => {
+    expect(checkReply(reply(`Farid writes: ${code}`), context)).toBe("code");
+  });
   it("still refuses it once the markdown is gone", () => {
     const { answer } = parseReply(JSON.stringify(reply("Farid writes Python:\n```python\nprint('hi')\n```")));
     expect(checkReply(reply(answer), context)).toBe("code");
@@ -154,7 +178,7 @@ describe("code in a reply", () => {
   it("finds none in what the site publishes", async () => {
     const texts = JSON.parse(await buildAgentIndex()).chunks.map((c) => c.text);
     expect(texts.length).toBeGreaterThan(10);
-    expect(texts.filter(looksLikeCode)).toEqual([]);
+    expect(texts.filter(replyHasCode)).toEqual([]);
   });
 });
 
