@@ -23,6 +23,8 @@ describe("misplaced", () => {
     "At Universidad Acme he worked with Snowflake.",
     "He automated the CRM ingestion with Power BI.",
     "At Northwind he built the foreign trade pipeline.",
+    "His projects: CRM ingestion for Northwind, a foreign trade pipeline in Snowflake for Universidad Acme.",
+    "His projects: CRM ingestion for Northwind and a foreign trade pipeline for Universidad Acme, Python, Snowflake.",
   ])("catches %s", (answer) => expect(misplaced(answer, site)).not.toEqual([]));
   it.each([
     "He processed 100+ GB of foreign trade data with Python and Polars.",
@@ -30,6 +32,7 @@ describe("misplaced", () => {
     "He handled 24M+ records for several teams, and holds AWS SAA-C03.",
     "At Universidad Acme he built the foreign trade pipeline with Python.",
     "He uses Snowflake, Python and AWS.",
+    "He has worked on several projects: a SQL Server to Snowflake migration for Northwind, CRM ingestion for Northwind, and a foreign trade pipeline with Python, Polars for Universidad Acme.",
     "He took part in the migration of SQL Server to Snowflake and automated CRM ingestion with Python.",
     "He works with SQL Server at Northwind and in the university with Polars.",
   ])("accepts %s", (answer) => expect(misplaced(answer, site)).toEqual([]));

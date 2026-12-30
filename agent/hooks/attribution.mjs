@@ -38,6 +38,22 @@ export const clauses = (text) =>
     .flatMap((s) => s.split(NEXT))
     .filter(Boolean);
 
+/**
+ * The items of a clause that lists several projects ("a migration for A, a pipeline for B").
+ * An item that names none stays with the one before it: "with Python, Polars".
+ */
+const itemsOf = (clause, { companies, projects }) => {
+  const parts = clause.split(/,\s+(?:(?:and|y|e)\s+)?|\s+(?:and|y|e)\s+/i);
+  const naming = (list) => parts.filter((part) => list.some((x) => x.about(part))).length;
+  if (naming(companies) < 2 && naming(projects) < 2) return [clause];
+  const names = (text) => [...companies, ...projects].some((x) => x.about(text));
+  return parts.reduce((items, part) => {
+    const last = items.at(-1);
+    if (last === undefined || (names(part) && names(last))) return [...items, part];
+    return [...items.slice(0, -1), `${last}, ${part}`];
+  }, []);
+};
+
 /** What a clause can be about, each with a test for it and the texts that belong to it. */
 const anchorsIn = (chunks, tools) => {
   const places = chunks.filter(idStarts("experience", "project"));
@@ -65,7 +81,8 @@ const anchorsIn = (chunks, tools) => {
 export const misplaced = (answer, chunks) => {
   const tools = toolsIn(chunks);
   if (!tools.length) return [];
-  const { companies, projects } = anchorsIn(chunks, tools);
+  const anchors = anchorsIn(chunks, tools);
+  const { companies, projects } = anchors;
   const places = chunks.filter(idStarts("experience", "project"));
   // Summaries and lists speak of several projects at once: there, only one sentence counts.
   const sentences = (list) => list.flatMap((c) => c.text.split("\n").flatMap(sentencesOf));
@@ -73,7 +90,7 @@ export const misplaced = (answer, chunks) => {
   const jobs = sentences(chunks.filter(idStarts("experience")));
 
   return unique(
-    clauses(answer).flatMap((clause) => {
+    clauses(answer).flatMap((c) => itemsOf(c, anchors)).flatMap((clause) => {
       const named = toolsNamed(clause, tools);
       const [at, on] = [companies, projects].map((list) => list.filter((x) => x.about(clause)));
       // A project done for one company, told as another's.

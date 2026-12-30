@@ -89,6 +89,7 @@ const STARTERS = new Set(
   adapta agrega anade aplica aporta asegura brinda carga colabora combina conecta configura convierte desarrolla despliega documenta elimina
   emplea evita extrae facilita garantiza genera implementa incluyen integra mejora monitorea ofrecen optimiza permite permiten programa
   proporciona realiza reduce reemplaza sirve sustituye transforma utiliza
+  descarga descargalo descargala consulta revisa mira download
   sure happy glad great good nice hello hi hey thanks want would curious ask feel let think well right absolutely sounds fun
   claro hola buena buenas bueno gracias encantado gusto quieres quiza preguntame pregunta dime gran justo digamos piensa imagina curioso`.split(/\s+/),
 );
