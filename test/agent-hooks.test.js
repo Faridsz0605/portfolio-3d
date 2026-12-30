@@ -204,6 +204,12 @@ describe("afterModel", () => {
     expect(drop(`${good} It saved dozens of hours. He also knows Globex.`)).toBeUndefined(); // another fault still rejects it all
     expect(review({ answer: "Initech hired him in 5 weeks.", sources: ["fact:warehouse"] }, context)).toEqual({ fault: "figure", unsupported: ["5", "Initech"] });
   });
+  it("lets a reply open warmly, but never shows only the greeting", () => {
+    const good = "He moved the orders warehouse to Snowflake with Python.";
+    for (const opener of ["Sure!", "Great question!", "¡Claro!", "Happy to tell you!"]) expect(check(`${opener} ${good}`), opener).toBeNull();
+    expect(check(`${good} Want to hear about the warehouse?`)).toBeNull();
+    expect(review({ answer: "Sure! It saved dozens of hours.", sources: ["fact:warehouse"] }, context)).toMatchObject({ fault: "figure" });
+  });
   it("passes a reply built from the sources", () => {
     expect(check("He moved the orders warehouse to Snowflake with Python. The load went from 9 hours to 2.")).toBeNull();
     expect(check("Currently he is a data engineer at Northwind Labs.", ["fact:role"])).toBeNull();

@@ -30,6 +30,8 @@ export const PROVIDERS = {
   },
 };
 
+// Enough to vary the wording. Higher makes small models invent, and the checks then refuse the reply.
+export const TEMPERATURE = 0.5;
 export const MAX_TOKENS = 1500; // reasoning models spend part of this before answering
 
 // The models the Lambda's role may call (the same list is in infra/lib/portfolio-agent.ts).
@@ -55,7 +57,7 @@ export const converse = async (model, messages, { timeoutMs, send }) => {
     modelId: model,
     system: messages.filter((m) => m.role === "system").map((m) => ({ text: m.content })),
     messages: messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role, content: [{ text: m.content }] })),
-    inferenceConfig: { maxTokens: settings.maxTokens, temperature: 0.2 },
+    inferenceConfig: { maxTokens: settings.maxTokens, temperature: TEMPERATURE },
     ...(settings.fields && { additionalModelRequestFields: settings.fields }),
   };
   let out;
@@ -77,7 +79,7 @@ export const complete = async ({ url, model, extra, key }, messages, { timeoutMs
   const response = await send(url, {
     method: "POST",
     headers: { "content-type": "application/json", ...(key && { authorization: `Bearer ${key}` }) },
-    body: JSON.stringify({ model, messages, temperature: 0.2, max_tokens: MAX_TOKENS, ...extra }),
+    body: JSON.stringify({ model, messages, temperature: TEMPERATURE, max_tokens: MAX_TOKENS, ...extra }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new ProviderError(`HTTP ${response.status}`);

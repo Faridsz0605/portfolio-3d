@@ -59,7 +59,9 @@ const STARTERS = new Set(
   todo toda todos todas cualquier ambos ambas varios varias cada mediante tras gracias tanto asimismo igualmente finalmente luego estos estas
   adapta agrega anade aplica aporta asegura brinda carga colabora combina conecta configura convierte desarrolla despliega documenta elimina
   emplea evita extrae facilita garantiza genera implementa incluyen integra mejora monitorea ofrecen optimiza permite permiten programa
-  proporciona realiza reduce reemplaza sirve sustituye transforma utiliza`.split(/\s+/),
+  proporciona realiza reduce reemplaza sirve sustituye transforma utiliza
+  sure happy glad great good nice hello hi hey thanks want would curious ask feel let think well right absolutely sounds fun
+  claro hola buena buenas bueno gracias encantado gusto quieres quiza preguntame pregunta dime gran justo digamos piensa imagina curioso`.split(/\s+/),
 );
 
 // Sentences often open with a verb, above all in Spanish, where the subject is
@@ -201,7 +203,10 @@ export const review = (reply, context) => {
   if (!fault) return { reply };
   if (!FIXABLE.includes(fault)) return { fault };
 
-  const [first, ...rest] = reply.answer.split(/(?<=[.!?])\s+(?=[\p{Lu}¿¡])/u);
+  const parts = reply.answer.split(/(?<=[.!?])\s+(?=[\p{Lu}¿¡])/u);
+  // "Sure!" or "No." answers nothing alone: it stays with the sentence after it.
+  while (parts.length > 1 && words(parts[0]).length < 5) parts.splice(0, 2, `${parts[0]} ${parts[1]}`);
+  const [first, ...rest] = parts;
   const answer = [first, ...rest.filter((sentence) => !FIXABLE.includes(check(sentence)))].join(" ");
   const left = check(answer);
   if (!left) return { reply: { ...reply, answer }, trimmed: fault };

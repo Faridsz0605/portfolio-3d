@@ -88,6 +88,7 @@ Farid chose AWS Amplify Hosting instead of S3 + CloudFront. The rest of the foun
 | Called with the Lambda's role, for two models only | No key to store or leak, and no expensive model can be used by mistake |
 | No Bedrock Guardrails | It would cost several times the model; the local checks are free |
 | Orders to write, repeat, translate or complete text are refused before the model | They would put a stranger's words in the agent's mouth |
+| Temperature 0.5 and a warm tone, the same checks | Farid wants personality; the facts still have to match the sources |
 | Leadership, praise and accusations need support in the sources | The name and figure checks let "he led the migration" and "he was fired" through |
 
 ## Agent rules kept from the plan
