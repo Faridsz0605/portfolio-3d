@@ -1,6 +1,6 @@
 # Rediseño visual: lámina y linaje
 
-Estado: pendiente de aprobación de Farid.
+Estado: aprobado por Farid el 2026-12-30, con dos ajustes ya incluidos: Azure Data Factory va antes de Python, y la respuesta del chat aparece con fade-in.
 
 ## Intención
 
@@ -16,7 +16,7 @@ El sitio se ve vacío. Debe verse más fresco y aludir a pipelines, ingeniería 
 
 - Cambiar textos, métricas, CV, tipografías o colores.
 - Logos de marcas, imágenes generadas, WebGL, canvas o dependencias nuevas.
-- El comportamiento del chat, sus límites y su API.
+- Los límites del chat y su API. El tono y la temperatura de las respuestas van con el cambio a Bedrock.
 
 ## Fracaso aunque funcione
 
@@ -56,6 +56,14 @@ El sitio se ve vacío. Debe verse más fresco y aludir a pipelines, ingeniería 
 - Componente único para portada y casos: lista ordenada con un icono por paso, texto real y línea de conexión. Horizontal desde `md`, vertical en móvil.
 - Los textos siguen saliendo de `work.projects[].pipeline`. Los iconos se declaran por proyecto, una sola vez para ambos idiomas; una prueba exige un icono por paso.
 - El paso donde el dato queda modelado usa `--signal`. Problema y resultado se conservan.
+
+- Ingesta de CRMs: Azure Data Factory va antes de Python, porque es el orquestador que ejecuta el código. El orden cambia en ambos idiomas.
+
+### Respuesta del chat
+
+- La respuesta aparece palabra por palabra, cada una con un fade-in corto, y las fuentes entran al final.
+- La API no cambia: entrega la respuesta completa porque los controles la revisan entera. El efecto es solo visual, y el texto completo está en el DOM desde el inicio, así que un lector de pantalla lo lee de una vez y la caja no salta.
+- Dura como máximo unos 2,5 s. Solo se anima una respuesta nueva: volver a la portada no repite el efecto.
 
 ### Stack y servicios
 
