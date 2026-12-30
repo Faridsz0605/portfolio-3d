@@ -129,11 +129,11 @@ To remove the chat again: `gh variable delete CHAT_API_URL` and redeploy.
 1. Check that the account can call the model:
 
    ```bash
-   aws bedrock-runtime converse --region us-east-1 --model-id amazon.nova-micro-v1:0 \
+   aws bedrock-runtime converse --region us-east-1 --model-id us.amazon.nova-micro-v1:0 \
      --messages '[{"role":"user","content":[{"text":"Di hola"}]}]' --query 'output.message.content[0].text'
    ```
 
-   `ThrottlingException` on the first call means the account's quota is 0: open a case with AWS Support. `AccessDeniedException` means the credentials lack `bedrock:InvokeModel`.
+   `ThrottlingException` on the first call means the account's quota is 0: request an increase of "Cross-region model inference tokens per minute for Amazon Nova Micro" in Service Quotas and, if it is declined, open a case with AWS Support. `AccessDeniedException` means the credentials lack `bedrock:InvokeModel`.
 2. Run the private evals: `pnpm build && LLM_PROVIDER=bedrock LLM_PAUSE_MS=500 pnpm kb:eval --print`. If they fail, repeat with `LLM_MODEL=openai.gpt-oss-20b-1:0`.
 3. `cd infra && pnpm exec cdk deploy` (new code and permission).
 4. If the config parameter has a `providers` list, add `"bedrock"` first: it overrides the default order. For the other model, add `"models":{"bedrock":"openai.gpt-oss-20b-1:0"}`.

@@ -4,7 +4,7 @@
 export const PROVIDERS = {
   bedrock: {
     converse: true, // signed with the Lambda's role: there is no key to store
-    model: "amazon.nova-micro-v1:0",
+    model: "us.amazon.nova-micro-v1:0",
     production: true,
   },
   cloudflare: {
@@ -37,6 +37,8 @@ export const MAX_TOKENS = 1500; // reasoning models spend part of this before an
 // The models the Lambda's role may call (the same list is in infra/lib/portfolio-agent.ts).
 // `maxTokens` caps what one reply can cost; an 80-word answer needs about 200.
 export const BEDROCK_MODELS = {
+  // "us." is AWS's cross-region profile: Virginia, Ohio or Oregon answers.
+  "us.amazon.nova-micro-v1:0": { maxTokens: 500 },
   "amazon.nova-micro-v1:0": { maxTokens: 500 },
   // Reasoning spends tokens before the answer starts.
   "openai.gpt-oss-20b-1:0": { maxTokens: 1200, fields: { reasoning_effort: "low" } },

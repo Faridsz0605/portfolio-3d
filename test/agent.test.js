@@ -126,7 +126,7 @@ describe("chat handler", () => {
       expect((await ask()).status).toBe("answered");
       expect(calls).toEqual([]);
       expect(inputs).toHaveLength(1);
-      expect(inputs[0]).toMatchObject({ modelId: "amazon.nova-micro-v1:0", inferenceConfig: { maxTokens: 500 } });
+      expect(inputs[0]).toMatchObject({ modelId: "us.amazon.nova-micro-v1:0", inferenceConfig: { maxTokens: 500 } });
       expect(inputs[0].system[0].text).toMatch(/Rules:/);
       expect(inputs[0].messages.map((m) => m.role)).toEqual(["user"]);
       expect(logs.at(-1)).toMatchObject({ provider: "bedrock", status: "answered" });
