@@ -129,8 +129,8 @@ const site = {
           "Los datos de los CRMs internos no estaban modelados ni disponibles para los equipos de CMI y BI.",
         pipeline: [
           "Power Apps / Power Automate",
-          "Python",
           "Azure Data Factory",
+          "Python",
           "Snowflake",
           "BI",
         ],

@@ -160,6 +160,18 @@ dd.font-display {
     @apply border-ink outline-none ring-1 ring-ink;
   }
 
+  /* Line art (icons and the hero plate): theme tokens only. */
+  .art-line,
+  .art-ink,
+  .art-signal {
+    fill: none;
+    stroke-width: 1.3;
+  }
+  .art-line { stroke: color-mix(in srgb, var(--muted) 64%, var(--paper)); }
+  .art-ink { stroke: var(--ink); }
+  .art-signal { stroke: var(--signal); stroke-width: 1.6; }
+  .art-fill { fill: var(--paper); }
+
   .prose-post {
     @apply max-w-none pt-10 text-base leading-9 text-muted;
   }
