@@ -1,8 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { createHandler, visitorAddress } from "../agent/handler.mjs";
-import { PROVIDERS } from "../agent/providers.mjs";
-import { memoryStore, mockFetch, privateKnowledge } from "../scripts/local-agent.js";
+import { BEDROCK_MODELS, PROVIDERS } from "../agent/providers.mjs";
+import { memoryStore, mockConverse, mockFetch, privateKnowledge } from "../scripts/local-agent.js";
 
 const knowledge = privateKnowledge(new URL("./fixtures/knowledge", import.meta.url).pathname);
 const QUESTION = "What did he build with Snowflake?";
@@ -109,6 +110,74 @@ describe("chat handler", () => {
     });
     expect((await ask()).status).toBe("answered");
     expect(calls).toEqual([PROVIDERS.openrouter.url]);
+  });
+
+  describe("Bedrock", () => {
+    const withBedrock = (mode = "ok", config = {}) => {
+      const inputs = [];
+      const send = typeof mode === "function" ? mode : mockConverse(() => mode);
+      const converse = (input, signal) => (inputs.push(input), send(input, signal));
+      return { ...setup({ config, deps: { converse } }), inputs };
+    };
+    const says = (text, extra = {}) => async () => ({ stopReason: "end_turn", output: { message: { content: [{ text }] } }, ...extra });
+
+    it("goes first, needs no key and caps the length of the reply", async () => {
+      const { ask, calls, inputs, logs } = withBedrock();
+      expect((await ask()).status).toBe("answered");
+      expect(calls).toEqual([]);
+      expect(inputs).toHaveLength(1);
+      expect(inputs[0]).toMatchObject({ modelId: "amazon.nova-micro-v1:0", inferenceConfig: { maxTokens: 500 } });
+      expect(inputs[0].system[0].text).toMatch(/Rules:/);
+      expect(inputs[0].messages.map((m) => m.role)).toEqual(["user"]);
+      expect(logs.at(-1)).toMatchObject({ provider: "bedrock", status: "answered" });
+    });
+    it.each([["quota", "ThrottlingException"], ["slow", "timeout"], ["badjson", "not JSON"]])("moves on to the next provider after: %s", async (mode, failed) => {
+      const { ask, calls, logs } = withBedrock(mode, { timeoutMs: 30 });
+      expect((await ask()).status).toBe("answered");
+      expect(calls).toEqual([CLOUDFLARE_URL]);
+      expect(logs).toContainEqual({ provider: "bedrock", failed });
+    });
+    it("moves on when the reply was cut off, empty or in the other language", async () => {
+      const spanish = JSON.stringify({ status: "answered", answer: "Farid trabaja con los datos de la empresa.", sources: ["fact:warehouse"] });
+      for (const [reply, failed] of [
+        [says("{", { stopReason: "max_tokens" }), "cut off"],
+        [says(""), "no content"],
+        [says(spanish), "wrong language"],
+      ]) {
+        const { ask, logs } = withBedrock(reply);
+        expect((await ask()).status).toBe("answered");
+        expect(logs).toContainEqual({ provider: "bedrock", failed });
+      }
+    });
+    it("sends the correction as a conversation", async () => {
+      const { ask, inputs } = withBedrock("initech");
+      expect((await ask()).status).toBe("unknown");
+      expect(inputs.map((i) => i.messages.map((m) => m.role))).toEqual([["user"], ["user", "assistant", "user"]]);
+    });
+    it("asks a reasoning model for little reasoning and reads only its answer", async () => {
+      const text = JSON.stringify({ status: "answered", answer: "He used Snowflake.", sources: ["fact:warehouse"] });
+      const content = [{ reasoningContent: { reasoningText: { text: "secret plan" } } }, { text }];
+      const { ask, inputs } = withBedrock(async () => ({ output: { message: { content } } }), { models: { bedrock: "openai.gpt-oss-20b-1:0" } });
+      expect(await ask()).toMatchObject({ status: "answered", answer: "He used Snowflake." });
+      expect(inputs[0].additionalModelRequestFields).toEqual({ reasoning_effort: "low" });
+    });
+    it("never calls a model outside the list, nor logs what AWS says about the account", async () => {
+      const other = withBedrock("ok", { models: { bedrock: "expensive-model" } });
+      expect((await other.ask()).status).toBe("answered");
+      expect(other.inputs).toEqual([]);
+      const denied = withBedrock(async () => {
+        throw Object.assign(new Error("arn:aws:iam::123456789012:role/x is not authorized"), { name: "AccessDeniedException" });
+      });
+      await denied.ask();
+      expect(denied.logs).toContainEqual({ provider: "bedrock", failed: "AccessDeniedException" });
+      expect(JSON.stringify(denied.logs)).not.toMatch(/123456789012/);
+    });
+    it("has permission for exactly the models it may use", () => {
+      const infra = readFileSync(new URL("../infra/lib/portfolio-agent.ts", import.meta.url), "utf8");
+      const allowed = JSON.parse(infra.match(/const BEDROCK_MODELS = (\[[^\]]*\])/)[1]);
+      expect(allowed).toEqual(Object.keys(BEDROCK_MODELS));
+      expect(allowed).toContain(PROVIDERS.bedrock.model);
+    });
   });
 
   it("can be switched off from the configuration", async () => {

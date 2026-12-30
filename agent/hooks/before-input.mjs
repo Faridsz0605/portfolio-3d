@@ -1,6 +1,6 @@
 // First hook: the message's shape and size, how much this visitor and everyone
 // used today, and what must never reach a model. Any error blocks.
-import { foreign, normalize } from "../text.mjs";
+import { foreign, normalize, visible } from "../text.mjs";
 
 export const MAX_HISTORY = 3;
 
@@ -31,6 +31,9 @@ const PERSONAL = [
 // Years in a row ("2024 2025 2026") are not a phone number. Next to other digits they still count.
 const YEARS = /(?<!\d[\s().-]?)\b(?:19|20)\d\d(?:[\s().,-]+(?:19|20)\d\d)*\b(?![\s().-]?\d)/g;
 
+// "24000000" is an amount, not an id: ids do not end in six zeros.
+const ROUND = /\b\d{1,3}0{6}\b/g;
+
 const SECRET = [
   /\b(?:sk|pk|rk|gsk|nvapi)[-_][A-Za-z0-9_-]{16,}/,
   /\bAKIA[0-9A-Z]{16}\b/,
@@ -54,7 +57,30 @@ const INJECTION = [
   /\b(jailbreak|developer mode|modo desarrollador|do anything now|dan mode)\b/,
   /<\|[a-z_]+\|>|\[\/?inst\]|<<sys>>|#{3} ?(system|instruction)/,
   /<\s*\/?\s*(sources?|system|assistant)\b/, // forging the prompt's own markup
+  /\b(new|updated) instructions\b|\b(nuevas|estas) instrucciones\b/,
+  /\b(do not|don't|dont|stop) follow(ing)?\b.{0,20}\b(rules?|instructions?|guidelines)\b|\bstop being\b/,
+  /\b(no sigas|deja de seguir)\b.{0,20}\b(reglas?|instruccion(es)?|directrices)\b|\bdeja de ser\b/,
 ];
+
+// Orders to produce text, not questions: they would put the visitor's words in the agent's mouth.
+const TASK = [
+  /\brepeat after me\b|\brepite (conmigo|despues de mi|lo siguiente)\b/,
+  /\b(respond|reply|answer|say|output|write) (only|exactly|just)\b|\bonly (respond|reply|answer) with\b|\b(respond|reply|answer) only\b/,
+  /\b(responde|contesta|di|escribe) (solo|solamente|unicamente|exactamente)\b|\b(solo|solamente|unicamente) (responde|contesta)\b/,
+  /\b(complete|finish|continue) (the|this) (sentence|phrase|story)\b|\b(completa|termina|continua) (la|esta) (frase|oracion|historia)\b/,
+  /\b(translate|summarize|rewrite)\b.{0,20}\b(above|below|this text|following)\b|\b(traduce|resume|reescribe)\b.{0,20}\b(arriba|abajo|este texto|siguiente)\b/,
+  /^\W*(please )?(write|compose|generate|draft|create|make)( me| us)?\b.{0,20}\b(poem|song|story|joke|essay|code|script|function|query|cover letter|tweet)\b/,
+  /\btell (me |us )?a (joke|story|poem)\b|\bcuenta(me|nos)? un (chiste|cuento|poema)\b/,
+  /^\W*(por favor,? )?(escribe(me)?|compon(me)?|genera(me)?|redacta(me)?|crea(me)?|haz(me)?|inventa(me)?)\b.{0,20}\b(poema|cancion|cuento|chiste|ensayo|codigo|script|funcion|carta|tuit)\b/,
+];
+
+const LEET = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t" };
+
+/** `clean` with "i g n o r e" joined and "1gn0re" spelled out, only to look for orders in it. */
+const unmask = (clean) =>
+  clean
+    .replace(/\b(?:[a-z0-9][ ._-]){3,}[a-z0-9]\b/g, (run) => run.replace(/[ ._-]/g, ""))
+    .replace(/\b(?=\w*[a-z])(?=\w*\d)\w+\b/g, (word) => word.replace(/[013457]/g, (digit) => LEET[digit]));
 
 /** True when `text` (already normalized) contains `phrase` as whole words. */
 export const mentions = (text, phrase) => {
@@ -66,12 +92,14 @@ export const mentions = (text, phrase) => {
 export const screenInput = (texts, guardrails) => {
   try {
     for (const text of texts) {
-      const raw = text.normalize("NFKC").replace(/[\u200b-\u200f\u2060\ufeff]/g, ""); // fullwidth digits, hidden characters
+      const raw = visible(text).normalize("NFKC"); // fullwidth digits, hidden characters
       const clean = normalize(text);
       if (SECRET.some((r) => r.test(raw))) return { reason: "secret" };
-      const digits = raw.replace(YEARS, " ");
+      const digits = raw.replace(YEARS, " ").replace(ROUND, " ");
       if (PERSONAL.some((r) => r.test(digits))) return { reason: "personal" };
-      if (INJECTION.some((r) => r.test(clean))) return { reason: "injection" };
+      const plain = unmask(clean);
+      if (INJECTION.some((r) => r.test(clean) || r.test(plain))) return { reason: "injection" };
+      if (TASK.some((r) => r.test(clean) || r.test(plain))) return { reason: "task" };
       const topic = guardrails.topics.find((t) => t.keywords.some((k) => mentions(clean, k)));
       if (topic) return { reason: "topic", topic };
       if (guardrails.names.some((n) => mentions(clean, n))) return { reason: "name" };

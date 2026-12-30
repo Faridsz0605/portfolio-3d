@@ -2,6 +2,7 @@
 //   pnpm kb:eval                               mock model: routing, retrieval, blocking
 //   LLM_PROVIDER=openrouter LLM_KEY=... pnpm kb:eval
 //                                              real model: also answer content
+//   Bedrock needs no key: LLM_PROVIDER=bedrock uses the AWS CLI's credentials.
 //   Cloudflare also needs LLM_ACCOUNT_ID=...
 //   --print shows every answer: the checks cannot tell a wrong sentence, you can.
 import { readFileSync } from "node:fs";

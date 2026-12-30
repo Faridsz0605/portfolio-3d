@@ -1,6 +1,12 @@
-// One adapter for every OpenAI-compatible provider. `production` follows the terms
-// review in docs/llm-providers.md: only those may serve the public chat.
+// Amazon Bedrock through its Converse API, and one adapter for every OpenAI-compatible
+// provider. `production` follows the terms review in docs/llm-providers.md: only those
+// may serve the public chat.
 export const PROVIDERS = {
+  bedrock: {
+    converse: true, // signed with the Lambda's role: there is no key to store
+    model: "amazon.nova-micro-v1:0",
+    production: true,
+  },
   cloudflare: {
     url: "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/chat/completions",
     model: "@cf/openai/gpt-oss-120b",
@@ -26,8 +32,45 @@ export const PROVIDERS = {
 
 export const MAX_TOKENS = 1500; // reasoning models spend part of this before answering
 
+// The models the Lambda's role may call (the same list is in infra/lib/portfolio-agent.ts).
+// `maxTokens` caps what one reply can cost; an 80-word answer needs about 200.
+export const BEDROCK_MODELS = {
+  "amazon.nova-micro-v1:0": { maxTokens: 500 },
+  // Reasoning spends tokens before the answer starts.
+  "openai.gpt-oss-20b-1:0": { maxTokens: 1200, fields: { reasoning_effort: "low" } },
+};
+
 /** A failure described by this file, so its message is safe to log. */
 export class ProviderError extends Error {}
+
+/**
+ * -> the reply text from Bedrock. `send(input, signal)` performs the Converse call.
+ * Throws on any AWS error, timeout, cut or unexpected body.
+ */
+export const converse = async (model, messages, { timeoutMs, send }) => {
+  const settings = BEDROCK_MODELS[model];
+  if (!settings) throw new ProviderError("model not allowed");
+  const signal = AbortSignal.timeout(timeoutMs);
+  const input = {
+    modelId: model,
+    system: messages.filter((m) => m.role === "system").map((m) => ({ text: m.content })),
+    messages: messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role, content: [{ text: m.content }] })),
+    inferenceConfig: { maxTokens: settings.maxTokens, temperature: 0.2 },
+    ...(settings.fields && { additionalModelRequestFields: settings.fields }),
+  };
+  let out;
+  try {
+    out = await send(input, signal);
+  } catch (error) {
+    // AWS messages can name the account and the role: keep only the kind of error.
+    throw new ProviderError(signal.aborted ? "timeout" : error.name);
+  }
+  if (out?.stopReason === "max_tokens") throw new ProviderError("cut off");
+  // Reasoning models also return a block with their reasoning, which has no `text`.
+  const text = (out?.output?.message?.content ?? []).map((block) => block.text ?? "").join("");
+  if (!text.trim()) throw new ProviderError("no content");
+  return text;
+};
 
 /** -> the reply text. Throws on any HTTP error, timeout or unexpected body. */
 export const complete = async ({ url, model, extra, key }, messages, { timeoutMs, fetch: send = fetch }) => {

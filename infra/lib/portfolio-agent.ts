@@ -10,6 +10,10 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
 
+// The only models the chat may call, and so the only ones it can spend on.
+// The same list is in agent/providers.mjs (a test compares them).
+const BEDROCK_MODELS = ["amazon.nova-micro-v1:0", "openai.gpt-oss-20b-1:0"];
+
 /**
  * The chat agent behind POST /api/chat (see docs/agent.md).
  * The browser calls API Gateway directly: only then is the source IP the visitor's
@@ -69,6 +73,16 @@ export class PortfolioAgent extends Construct {
         actions: ["ssm:GetParameter"],
         resources: ["llm/*", "agent/*"].map((name) =>
           stack.formatArn({ service: "ssm", resource: "parameter", resourceName: `sayagos/${name}` }),
+        ),
+      }),
+    );
+
+    // No streaming, no inference profiles: calls stay in this region.
+    chat.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["bedrock:InvokeModel"],
+        resources: BEDROCK_MODELS.map((model) =>
+          stack.formatArn({ service: "bedrock", account: "", resource: "foundation-model", resourceName: model }),
         ),
       }),
     );

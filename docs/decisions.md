@@ -10,7 +10,8 @@ What was decided for turning `sayagos.tech` into an AI/Data Engineering services
 | No prices, payments or booking | Out of scope |
 | Keep the current typography, colors and rhythm | No redesign wanted |
 | No per-topic landing pages | Out of scope |
-| No paid LLM, vector database or stored conversations | The knowledge base is small, and message text should not be kept |
+| No vector database or stored conversations | The knowledge base is small, and message text should not be kept |
+| ~~No paid LLM~~ Amazon Bedrock since 2026-12-30, see below | Free quotas left the chat without a model for a day |
 | Nothing is published without Farid's merge | He stays in control of what goes public |
 
 ## Foundation (PR 1)
@@ -78,12 +79,23 @@ Farid chose AWS Amplify Hosting instead of S3 + CloudFront. The rest of the foun
 | Home reordered around the chat; "How I work" stays on `/about`; experience is collapsible; certifications and education share a section | Redesign asked for by Farid: ask first, then proof, then offer |
 | Display type pins a sturdier optical size | Hairlines vanished: the headline and "+" were unreadable |
 
+## Amazon Bedrock (2026-12-30)
+
+| Decision | Why |
+| --- | --- |
+| Bedrock first, Cloudflare and OpenRouter as backup | Farid accepts paying cents for a chat that answers |
+| Nova Micro; gpt-oss-20b allowed as the alternative | Cheapest suitable model; the other costs twice as much and is one config change away |
+| Called with the Lambda's role, for two models only | No key to store or leak, and no expensive model can be used by mistake |
+| No Bedrock Guardrails | It would cost several times the model; the local checks are free |
+| Orders to write, repeat, translate or complete text are refused before the model | They would put a stranger's words in the agent's mouth |
+| Leadership, praise and accusations need support in the sources | The name and figure checks let "he led the migration" and "he was fired" through |
+
 ## Agent rules kept from the plan
 
 | Decision | Why |
 | --- | --- |
 | Agent knowledge lives outside git, and holds only facts that may be said in public | Guardrails lower risk but cannot guarantee zero leaks |
-| Free LLM providers whose terms allow a public chat, with a visible data notice | No paid LLM; training on messages is accepted only if visitors are told |
+| Only providers whose terms allow a public chat, with a visible data notice | OpenRouter, the last backup, may train on messages: accepted only if visitors are told |
 
 ## Weekly blog (PR 4)
 

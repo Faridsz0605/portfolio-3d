@@ -1,10 +1,13 @@
 // Text helpers shared by retrieval and the guardrail hooks.
 
-/** Lowercase, no accents, no zero-width characters, single spaces. */
+/** Without the invisible characters that can split a word or reorder it on screen. */
+export const visible = (value) => String(value).replace(/[\p{Cf}\ufe00-\ufe0f]/gu, "");
+
+/** Lowercase, no accents, no invisible characters, single spaces. */
 export const normalize = (value) =>
-  String(value)
+  visible(value)
     .normalize("NFKD")
-    .replace(/[\u0300-\u036f\u200b-\u200f\u2060\ufeff]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();

@@ -1,7 +1,8 @@
 // Third hook: the model's reply is shown only if it is the JSON asked for, cites
 // sources it was given, and states no figure, date, name or link missing from them.
-// It cannot check that a sentence built from true words is itself true.
-import { foreign, normalize, words } from "../text.mjs";
+// It also stops the false sentences that would hurt most: leading what he only took part
+// in, praise nobody wrote, and accusations. Other false sentences made of true words pass.
+import { foreign, normalize, terms, words } from "../text.mjs";
 import { mentions } from "./before-input.mjs";
 
 const MAX_ANSWER = 1200;
@@ -10,7 +11,9 @@ export class BadReply extends Error {} // not the requested JSON: worth asking a
 
 export const parseReply = (raw) => {
   const text = String(raw).replace(/<think>[\s\S]*?<\/think>/g, "").trim();
-  const json = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  // Models without a JSON mode may wrap the object in a sentence or a code fence. Only the
+  // object is read, so whatever surrounds it is never shown.
+  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
   let reply;
   try {
     reply = JSON.parse(json);
@@ -96,6 +99,33 @@ const unknownNames = (answer, known, evidence) =>
     })
     .map((match) => match[0]);
 
+const LED = /\b(led|leads?(?! to)|leading|spearhead\w*|headed|lider(?!azgo)\w*|encabez\w*|dirig(e|io|ia|iendo))\b/;
+const NEGATED = /\b(no|not|never|nunca|didn't|doesn't|isn't|wasn't)\b/;
+const PRAISE = /\b(experts?|expert[oa]s?|senior|guru|genius|genio|world.class|the best|el mejor|better than|mejor que)\b/;
+const ACCUSATION =
+  /\b(fired|sacked|laid off|dismissed|stole|steals?|stolen|fraud|scam\w*|liar|criminal|illegal\w*|incompetent|worst|terrible|useless|lazy|hates?|despidieron|despedido|echaron|robo|fraude|estafa\w*|mentiroso|delincuente|ilegal\w*|incompetente|el peor|pesimo|inutil|perezoso|odi[oa])\b/;
+
+const sentences = (text) => text.split(/(?<=[.!?;\n])\s+/);
+
+/** Words that claim more, or worse, about him than the sources do. */
+const unknownClaims = (answer, chunks) => {
+  const evidence = chunks.flatMap((c) => sentences(c.text));
+  const source = normalize(evidence.join(" "));
+  const led = evidence.filter((s) => LED.test(normalize(s)));
+  return sentences(answer).flatMap((sentence) => {
+    const clean = normalize(sentence);
+    const found = [clean.match(ACCUSATION)?.[0]];
+    if (!NEGATED.test(clean)) {
+      found.push(clean.match(PRAISE)?.[0]);
+      // He led one thing: the sentence must be about that same thing.
+      const about = terms(sentence.replace(/farid/gi, "")).filter((t) => !LED.test(t));
+      const same = led.some((s) => terms(s).some((t) => about.includes(t)));
+      if (!same) found.push(clean.match(LED)?.[0]);
+    }
+    return found.filter((word) => word && (LED.test(word) || !mentions(source, word)));
+  });
+};
+
 const leaks = (answer, instructions, canary) => {
   const clean = words(answer).join(" ");
   if (canary && answer.includes(canary)) return true;
@@ -119,6 +149,7 @@ const unsupportedIn = (answer, { chunks, vocabulary: everything = [] }) => {
       (x) => !supported.has(AMOUNTS.get(x) ?? x),
     ),
     names: unknownNames(answer, known, evidence),
+    claims: unknownClaims(answer, chunks),
   };
 };
 
@@ -136,6 +167,8 @@ export const checkReply = (reply, context) => {
     if (answer.length > MAX_ANSWER || /<[a-z/!]|\]\(/i.test(answer)) return "format";
     if (foreign(answer)) return "script";
     if (leaks(answer, instructions, canary)) return "leak";
+    // All in lowercase, no name could be told from a word.
+    if (!/\p{Lu}/u.test(answer)) return "format";
 
     const clean = normalize(answer);
     const forbidden = [...guardrails.names, ...guardrails.topics.flatMap((t) => t.keywords)];
@@ -145,20 +178,21 @@ export const checkReply = (reply, context) => {
     const published = new Set((evidence.match(LINK) ?? []).map(bare));
     if ((answer.match(LINK) ?? []).some((l) => !published.has(bare(l)))) return "link";
 
-    const { figures, names } = unsupportedIn(answer, context);
+    const { figures, names, claims } = unsupportedIn(answer, context);
     if (figures.length) return "figure";
     if (names.length) return "name";
+    if (claims.length) return "claim";
     return null;
   } catch {
     return "error";
   }
 };
 
-const FIXABLE = ["figure", "name"];
+const FIXABLE = ["figure", "name", "claim"];
 
 /**
  * Decides what to do with a reply -> { reply } to show it, { reply, trimmed } to show it
- * without the later sentences that hold an unsupported figure or name, or { fault }.
+ * without the later sentences that hold an unsupported figure, name or claim, or { fault }.
  * With `unsupported`, those words are all that is wrong and the model may correct them.
  */
 export const review = (reply, context) => {
@@ -172,6 +206,6 @@ export const review = (reply, context) => {
   const left = check(answer);
   if (!left) return { reply: { ...reply, answer }, trimmed: fault };
   if (!FIXABLE.includes(left)) return { fault: left };
-  const { figures, names } = unsupportedIn(reply.answer, context);
-  return { fault, unsupported: [...figures, ...new Set(names)] };
+  const { figures, names, claims } = unsupportedIn(reply.answer, context);
+  return { fault, unsupported: [...figures, ...new Set([...names, ...claims])] };
 };
