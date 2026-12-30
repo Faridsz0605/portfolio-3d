@@ -1,5 +1,7 @@
 import { useRef } from "react";
 
+import Icon from "../components/Icon";
+import { layerIcons } from "../content/icons";
 import { useLocale } from "../i18n/useLocale";
 import { useReveal } from "../lib/useReveal";
 
@@ -11,26 +13,22 @@ const Stack = () => {
 
   return (
     <section id="stack" ref={ref} className="section rule">
-      <div className="page split">
-        <p className="kicker" data-reveal>{stack.kicker}</p>
-        <div>
-          <h2 className="h-section" data-reveal>{stack.title}</h2>
-          <p className="lede mt-6" data-reveal>{stack.intro}</p>
+      <div className="page">
+        <h2 className="h-section" data-reveal>{stack.title}</h2>
+        <p className="lede mt-6" data-reveal>{stack.intro}</p>
 
-          <ul className="mt-16">
-            {stack.layers.map((layer, i) => (
-              <li key={layer.id} data-reveal className="rule grid gap-4 py-7 md:grid-cols-[0.8fr_1.2fr]">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.18em]">
-                  <span className="mr-3 text-muted">{String(i + 1).padStart(2, "0")}</span>
-                  {layer.name}
-                </h3>
-                <ul className="flex flex-wrap gap-2">
-                  {layer.items.map((item) => <li key={item} className="chip">{item}</li>)}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul className="spine mt-16">
+          {stack.layers.map((layer) => (
+            <li key={layer.id} data-reveal>
+              <Icon name={layerIcons[layer.id]} />
+              <h3 className="self-end text-sm font-semibold md:self-center">{layer.name}</h3>
+              {/* role="list": Safari drops the semantics of lists without markers. */}
+              <ul role="list" className="commas self-start text-sm leading-7 text-muted md:self-center">
+                {layer.items.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
