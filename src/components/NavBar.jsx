@@ -42,7 +42,7 @@ const NavBar = () => {
   const mark = "border-b-2 border-transparent aria-[current]:border-signal";
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-line bg-paper/95">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-line bg-paper">
       <div className="page flex h-16 items-center justify-between gap-6">
         <Link to={path("/")} className={linkClass}>
           {t.name}
