@@ -36,7 +36,7 @@ const Option = ({ to, current }) => {
       aria-current={active ? "true" : undefined}
       aria-label={`${LABEL[to]}, ${NAME[to]}`}
       onClick={() => localStorage.setItem(STORAGE_KEY, to)}
-      className={`px-2.5 py-2 text-xs font-semibold tracking-[0.18em] transition-colors ${
+      className={`inline-flex min-h-11 items-center px-2.5 text-xs font-semibold tracking-[0.18em] transition-colors ${
         active ? "text-ink underline underline-offset-[6px]" : "text-muted hover:text-ink"
       }`}
     >

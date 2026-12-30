@@ -49,7 +49,7 @@ const Credentials = () => {
           </ul>
         </div>
 
-        <div id="education" className="mt-12">
+        <div id="education" className="mt-12 scroll-mt-4">
           <h2 className="h-display text-3xl md:text-4xl" data-reveal>{e.title}</h2>
           <ul className="mt-6 grid gap-x-8 gap-y-6 md:grid-cols-3">
             {e.items.map((item) => (

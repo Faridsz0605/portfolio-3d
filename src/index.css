@@ -40,6 +40,7 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
+  scroll-padding-bottom: 5rem; /* focus never lands under the floating button */
 }
 
 body {
@@ -83,7 +84,7 @@ dd.font-display {
   }
 
   .section {
-    @apply py-20 md:py-32;
+    @apply py-14 md:py-20;
   }
 
   /* Reference rhythm: narrow label column left, content right. */
@@ -127,9 +128,9 @@ dd.font-display {
     @apply inline-flex min-h-12 items-center justify-center gap-2 border border-ink px-7 text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-200 text-ink hover:bg-ink hover:text-paper;
   }
 
-  /* Underlined link, like the reference's inline links. */
+  /* Underlined link, like the reference's inline links. At least 24px to hit. */
   .link {
-    @apply text-ink underline decoration-ink underline-offset-[6px] transition-[text-decoration-color,color] duration-200 hover:decoration-transparent;
+    @apply inline-block min-h-6 py-0.5 text-ink underline decoration-ink underline-offset-[6px] transition-[text-decoration-color,color] duration-200 hover:decoration-transparent;
   }
 
   /* The question line: its rule takes the accent while the visitor types. */
