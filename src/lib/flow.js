@@ -87,3 +87,14 @@ export const paint = (ctx, { width, height, pageHeight, screenHeight, scroll, ti
     if (p >= from && p <= to) stroke(q.i, p, p + 34 / world, (light ? 0.5 : 0.62) * mix(1, 0.6, smooth(0.72, 0.9, p)));
   }
 };
+
+const TAPS = [-3, -1.5, 0, 1.5, 3]; // canvas pixels
+
+/** One direction of a box blur: the average of shifted copies of `source`. A CSS blur
+    would filter the whole screen again on every frame. */
+export const soften = (ctx, source, dx, dy) => {
+  ctx.clearRect(0, 0, source.width, source.height);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = 1 / TAPS.length;
+  for (const tap of TAPS) ctx.drawImage(source, tap * dx, tap * dy);
+};

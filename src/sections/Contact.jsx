@@ -76,7 +76,7 @@ const Contact = () => {
             <p className="caption">{c.caption}</p>
           </div>
 
-          <form ref={formRef} onSubmit={onSubmit} className="field grid content-start gap-5">
+          <form ref={formRef} onSubmit={onSubmit} className="field panel grid content-start gap-5 p-5 md:p-8">
             <div>
               <label htmlFor="name">{c.form.name}</label>
               <input id="name" name="name" type="text" value={form.name} onChange={onChange} placeholder={c.form.namePh} autoComplete="name" required />
