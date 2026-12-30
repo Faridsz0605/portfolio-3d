@@ -8,7 +8,7 @@ Price in us-east-1, from the AWS price list of 2026-12-29. A question is about 2
 
 | Model | USD per 1M tokens (in / out) | USD per 1,000 questions | Private evals, facts right (2026-12-30) |
 | --- | --- | --- | --- |
-| `openai.gpt-oss-20b-1:0` (default) | 0.07 / 0.30 | 0.33 | 51 of 52; reads better in Spanish |
+| `openai.gpt-oss-20b-1:0` (default) | 0.07 / 0.30 | 0.33 | 49 to 51 of 52 over three runs; reads better in Spanish |
 | `us.amazon.nova-micro-v1:0` (allowed) | 0.035 / 0.14 | 0.16 | 48 of 52; no JSON mode and more mistakes the evals miss |
 | Gemma 3 4B | 0.04 / 0.08 | 0.14 | not tried |
 | Claude Haiku 5.5 (global) | 0.10 / 0.50 | 0.50 | not tried; sold through AWS Marketplace |
