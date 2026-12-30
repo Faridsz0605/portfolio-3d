@@ -92,7 +92,7 @@ const Ask = () => {
             tabIndex={turns.length ? 0 : undefined}
             className={turns.length ? "relative mt-4 h-[min(26rem,44svh)] overflow-y-auto overscroll-contain border-t border-line pr-2" : undefined}
           >
-            {turns.length > 0 && Conversation && <Conversation turns={turns} copy={c} />}
+            {turns.length > 0 && Conversation && <Conversation key={locale} turns={turns} copy={c} />}
             {turns.length > 0 && !Conversation && (
               <p className="py-6 text-muted">
                 {turns.at(-1).pending ? c.thinking : c.unavailable}{" "}
