@@ -1,0 +1,89 @@
+// Keeps each fact with its own project: a sentence that names a company, a project or a
+// figure may only name the tools that some source uses together with it. It knows the
+// site's chunks by their ids: stack:* lists the tools, experience:* and project:* say
+// what was done where.
+import { normalize, terms, words } from "../text.mjs";
+import { mentions } from "./before-input.mjs";
+
+const idStarts = (...kinds) => (chunk) => kinds.some((kind) => chunk.id?.startsWith(`${kind}:`));
+const GENERIC = new Set(["universidad", "university", "professional"]);
+const unique = (list) => [...new Set(list)];
+
+/** The tools the site lists, longest name first, so that "SQL Server" is read before "SQL". */
+export const toolsIn = (chunks) =>
+  unique(chunks.filter(idStarts("stack")).flatMap((c) => c.text.split(/,\s+/).map(normalize)))
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+
+/** The tools `text` names. "SQL Server" does not count as "SQL", nor an AWS certificate as AWS. */
+export const toolsNamed = (text, tools) => {
+  let left = normalize(text).replace(/\baws (certified|saa)\b/g, " ");
+  return tools.filter((tool) => {
+    if (!mentions(left, tool)) return false;
+    left = left.split(tool).join(" ");
+    return true;
+  });
+};
+
+/** Two-digit figures and longer, without years or certificate codes. */
+const figures = (text) =>
+  (normalize(text).replace(/\b(dp|saa|az|pl)-?\w*\d+\b/g, " ").match(/\d+/g) ?? []).filter((n) => n.length > 1 && !/^(19|20)\d\d$/.test(n));
+
+const clauses = (text) => text.split(/(?<=[.!?;\n])\s+|,\s+(?:and|y|e|while|mientras)\s+|;\s*/i).filter(Boolean);
+
+/** What a clause can be about, each with a test for it and the texts that belong to it. */
+const anchorsIn = (chunks, tools) => {
+  const places = chunks.filter(idStarts("experience", "project"));
+  const isTool = new Set(tools.flatMap((t) => words(t)));
+
+  const companies = chunks.filter(idStarts("experience")).map((c) => {
+    const names = words(c.title.split(", ").at(-1)).filter((w) => w.length > 3 && !GENERIC.has(w));
+    const about = (text) => names.some((name) => mentions(normalize(text), name));
+    return { about, own: places.filter((p) => p === c || about(p.text)) };
+  });
+
+  const projects = chunks.filter(idStarts("project")).map((c) => {
+    const topic = terms(c.title).filter((t) => !isTool.has(t));
+    const about = (text) => {
+      const said = new Set(terms(text));
+      return topic.filter((t) => said.has(t)).length >= 2;
+    };
+    // Its company did other things too, so only the sentences about this project count.
+    return { about, own: [c], companies: companies.filter((x) => x.about(c.text)) };
+  });
+  return { companies, projects };
+};
+
+/** -> ["snowflake (100)"]: the tools that `answer` puts where no source has them. */
+export const misplaced = (answer, chunks) => {
+  const tools = toolsIn(chunks);
+  if (!tools.length) return [];
+  const { companies, projects } = anchorsIn(chunks, tools);
+  const places = chunks.filter(idStarts("experience", "project"));
+  // Summaries and lists speak of several projects at once: there, only one sentence counts.
+  const sentences = (list) => list.flatMap((c) => c.text.split(/(?<=[.!?;\n])\s+|\n/));
+  const loose = sentences(chunks.filter((c) => !places.includes(c)));
+  const jobs = sentences(chunks.filter(idStarts("experience")));
+
+  return unique(
+    clauses(answer).flatMap((clause) => {
+      const named = toolsNamed(clause, tools);
+      const [at, on] = [companies, projects].map((list) => list.filter((x) => x.about(clause)));
+      // A project done for one company, told as another's.
+      const moved = at.length > 0 && on.length > 0 && !on.some((p) => !p.companies.length || p.companies.some((c) => at.includes(c)));
+      const wrong = (about, own) => {
+        const texts = [...own.map((c) => c.text), ...loose.filter(about)].map(normalize);
+        return named.filter((tool) => !texts.some((text) => mentions(text, tool)));
+      };
+      return [
+        ...(moved ? ["the project of another company"] : []),
+        ...at.flatMap((a) => wrong(a.about, a.own)),
+        ...on.flatMap((a) => wrong(a.about, [...a.own, ...jobs.filter(a.about).map((text) => ({ text }))])),
+        ...figures(clause).flatMap((n) => {
+          const about = (text) => figures(text).includes(n);
+          return wrong(about, places.filter((c) => about(c.text))).map((tool) => `${tool} (${n})`);
+        }),
+      ];
+    }),
+  );
+};

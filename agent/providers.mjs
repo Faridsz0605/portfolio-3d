@@ -31,7 +31,7 @@ export const PROVIDERS = {
 };
 
 // Enough to vary the wording. Higher makes small models invent, and the checks then refuse the reply.
-export const TEMPERATURE = 0.5;
+export const TEMPERATURE = 0.3;
 export const MAX_TOKENS = 1500; // reasoning models spend part of this before answering
 
 // The models the Lambda's role may call (the same list is in infra/lib/portfolio-agent.ts).

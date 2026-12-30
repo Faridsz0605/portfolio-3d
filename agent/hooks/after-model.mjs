@@ -3,6 +3,7 @@
 // It also stops the false sentences that would hurt most: leading what he only took part
 // in, praise nobody wrote, and accusations. Other false sentences made of true words pass.
 import { foreign, normalize, terms, words } from "../text.mjs";
+import { misplaced } from "./attribution.mjs";
 import { mentions } from "./before-input.mjs";
 
 const MAX_ANSWER = 1200;
@@ -198,6 +199,7 @@ const unsupportedIn = (answer, { chunks, vocabulary: everything = [] }) => {
     ),
     names: unknownNames(answer, known, evidence),
     claims: unknownClaims(answer, chunks),
+    mixed: misplaced(answer, everything),
   };
 };
 
@@ -228,17 +230,18 @@ export const checkReply = (reply, context) => {
     const published = new Set((evidence.match(LINK) ?? []).map(bare));
     if ((answer.match(LINK) ?? []).some((l) => !published.has(bare(l)))) return "link";
 
-    const { figures, names, claims } = unsupportedIn(answer, context);
+    const { figures, names, claims, mixed } = unsupportedIn(answer, context);
     if (figures.length) return "figure";
     if (names.length) return "name";
     if (claims.length) return "claim";
+    if (mixed.length) return "mixed";
     return null;
   } catch {
     return "error";
   }
 };
 
-const FIXABLE = ["figure", "name", "claim"];
+const FIXABLE = ["figure", "name", "claim", "mixed"];
 
 /**
  * Decides what to do with a reply -> { reply } to show it, { reply, trimmed } to show it
@@ -260,6 +263,6 @@ export const review = (reply, context) => {
   const left = check(answer);
   if (!left) return { reply: { ...reply, answer }, trimmed: fault };
   if (!FIXABLE.includes(left)) return { fault: left };
-  const { figures, names, claims } = unsupportedIn(reply.answer, context);
-  return { fault, unsupported: [...figures, ...new Set([...names, ...claims])] };
+  const { figures, names, claims, mixed } = unsupportedIn(reply.answer, context);
+  return { fault, unsupported: [...figures, ...new Set([...names, ...claims, ...mixed.map((x) => `${x} in that project`)])] };
 };
