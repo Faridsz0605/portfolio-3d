@@ -74,7 +74,7 @@ const cliConverse = async (input, signal) => {
 };
 
 /** Real provider when LLM_PROVIDER is set (key in LLM_KEY; Cloudflare also needs LLM_ACCOUNT_ID; Bedrock uses the AWS CLI). */
-export const localHandler = ({ knowledge, limits, mode, log, provider = process.env.LLM_PROVIDER, config = {} }) =>
+export const localHandler = ({ knowledge, limits, mode, log, onReply = () => {}, provider = process.env.LLM_PROVIDER, config = {} }) =>
   createHandler({
     log,
     allowTrialProviders: true,
@@ -89,6 +89,10 @@ export const localHandler = ({ knowledge, limits, mode, log, provider = process.
     store: memoryStore(),
     hashKey: async () => "local",
     providerKey: async () => (provider ? (process.env.LLM_KEY ?? "") : "mock"),
-    converse: provider ? cliConverse : mockConverse(mode),
+    converse: async (input, signal) => {
+      const out = await (provider ? cliConverse : mockConverse(mode))(input, signal);
+      onReply(out.output?.message?.content?.map((block) => block.text ?? "").join(""));
+      return out;
+    },
     ...(!provider && { fetch: mockFetch(mode) }),
   });
