@@ -21,7 +21,7 @@ const Credentials = () => {
         <h2 className="h-section" data-reveal>{c.title}</h2>
 
         <div className="piece-split">
-          <div>
+          <div className="w-full max-w-[27.5rem] lg:max-w-none">
             <Scene draw={draw} params={{ groups: c.groups, lit }} label={c.caption} viewBox="0 0 560 440" interactive />
             <p className="caption">{c.caption}</p>
           </div>
