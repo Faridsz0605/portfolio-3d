@@ -59,6 +59,10 @@ const site = {
       "I'm an AI & data engineer with 2+ years building ETL/ELT pipelines, data models and BI. At Arbex I'm helping move on-premise SQL Server databases to Snowflake with a team in India, and we run our sprints in Azure DevOps.",
       "I use Azure Data Factory, Dataflows and Power Query to move data, and Python (Pandas, Polars, Dask) to process it. I've handled 24M+ records for several teams, mostly BI. I care about data quality and governance, and I work with AI agents day to day. I hold Microsoft DP-700 and AWS SAA-C03.",
     ],
+    plate: {
+      label: "Four layers: records, tables, warehouse and model",
+      layers: ["Records", "Tables", "Warehouse", "Model"],
+    },
     ctaWork: "See my work",
     ctaContact: "Get in touch",
     ctaCv: "Download CV",

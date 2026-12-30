@@ -21,7 +21,7 @@ const load = () =>
     },
   ));
 
-const row = "block w-full border-b border-line py-3.5 text-left text-sm leading-6 transition-colors duration-200 hover:border-ink";
+const row = "block h-full w-full border-b border-line py-3.5 text-left text-sm leading-6 transition-colors duration-200 hover:border-ink";
 
 /**
  * The composer, the suggested questions and the conversation. Until JavaScript

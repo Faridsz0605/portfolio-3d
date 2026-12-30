@@ -59,6 +59,10 @@ const site = {
       "Soy AI & Data Engineer, con más de 2 años construyendo pipelines ETL/ELT, modelos de datos y BI. En Arbex ayudo a migrar bases de datos on-premise de SQL Server a Snowflake con un equipo en India, y trabajamos los sprints en Azure DevOps.",
       "Muevo datos con Azure Data Factory, Dataflows y Power Query, y los proceso con Python (Pandas, Polars, Dask). He trabajado con más de 24M de registros para varios equipos, sobre todo de BI. Me importan la calidad y el gobierno de datos, y uso agentes de IA a diario. Tengo las certificaciones Microsoft DP-700 y AWS SAA-C03.",
     ],
+    plate: {
+      label: "Cuatro capas: registros, tablas, warehouse y modelo",
+      layers: ["Registros", "Tablas", "Warehouse", "Modelo"],
+    },
     ctaWork: "Ver mi trabajo",
     ctaContact: "Escríbeme",
     ctaCv: "Descargar CV",
