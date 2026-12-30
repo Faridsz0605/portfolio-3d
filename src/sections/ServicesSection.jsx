@@ -5,6 +5,7 @@ import Icon from "../components/Icon";
 import { serviceIcons } from "../content/icons";
 import { useLocale } from "../i18n/useLocale";
 import { contactHref } from "../lib/contactHref";
+import { flatServices } from "../lib/services";
 import { useReveal } from "../lib/useReveal";
 
 const label = "text-xs font-semibold uppercase tracking-[0.18em]";
@@ -25,12 +26,21 @@ const ServicesSection = ({ compact = false }) => {
         <Title className="h-section" {...reveal}>{s.title}</Title>
         <p className="lede mt-6" {...reveal}>{s.intro}</p>
 
-        <div className="mt-16 grid gap-14">
+        {/* On the home page every service shares one row on wide screens. */}
+        <div
+          className={`mt-16 grid gap-14 ${compact ? "xl:grid-cols-[repeat(var(--services),minmax(0,1fr))] xl:gap-x-8 xl:gap-y-0" : ""}`}
+          style={compact ? { "--services": flatServices(services).length } : undefined}
+        >
           {services.lines.map((line) => (
-            <div key={line.id} {...reveal}>
-              <Line className="font-display text-3xl font-medium uppercase leading-none">{line.title}</Line>
+            <div
+              key={line.id}
+              {...reveal}
+              className={compact ? "xl:row-span-3 xl:grid xl:grid-rows-subgrid xl:[grid-column:span_var(--span)]" : undefined}
+              style={compact ? { "--span": line.services.length } : undefined}
+            >
+              <Line className={`font-display text-3xl font-medium uppercase leading-none ${compact ? "xl:text-2xl" : ""}`}>{line.title}</Line>
               <p className="mt-2 max-w-2xl text-muted">{line.summary}</p>
-              <ul className="mt-6 grid gap-6 md:grid-cols-2">
+              <ul className={`mt-6 grid gap-6 md:grid-cols-2 ${compact ? "xl:gap-x-8 xl:grid-cols-[repeat(var(--span),minmax(0,1fr))]" : ""}`}>
                 {line.services.map((svc) => (
                   <li key={svc.id} id={svc.id} className="rule flex flex-col pt-6">
                     <Icon name={serviceIcons[svc.id]} className="mb-5" />
