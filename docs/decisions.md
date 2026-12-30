@@ -107,6 +107,18 @@ Replaces the choice to leave experience, certifications, blog and contact plain.
 | Stack and certifications are in the drop-down menu only (with the chat on) | The bar has no room for them in one line |
 | On small screens a project's problem and result show only on its case page | Projects took almost a third of the page |
 
+### Stage colors and the flow background
+
+Replaces the limits "existing tokens only" and "no canvas". Design: [specs/2026-12-30-color-fondo-design.md](superpowers/specs/2026-12-30-color-fondo-design.md).
+
+| Decision | Why |
+| --- | --- |
+| Three colors (coral, teal, gold), one per data stage | A richer page where color still says something |
+| One canvas at 1/7 resolution, no WebGL or library | Soft by nature and cheap |
+| The canvas is softened with a box blur of its own, not `filter: blur()` | The CSS filter doubled frame time under software rendering with 4x CPU throttling |
+| Behind the text column the flow drops to 36% (dark) or 18% (light), not the mockup's 50% | At 50% muted and accent text fell under 4.5:1 over the brightest pipes |
+| Panels are translucent without `backdrop-filter`, and the header lost its own | Filtering something animated on every frame is costly |
+
 ## Agent rules kept from the plan
 
 | Decision | Why |
