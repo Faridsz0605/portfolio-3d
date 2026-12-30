@@ -26,10 +26,11 @@ export const draw = ({ roles, year, open, yaw, pitch, up, grow }) => {
   const x = (m) => (m - months / 2) * (WIDTH / months);
   let floor = "";
 
+  // The first year stays inside the drawing, also with the larger labels of a phone.
   for (let m = 0; m <= months; m += 12) {
     const [tx, ty] = v.p([x(m), 0, FRONT + 1.3]);
     floor += line(v, [x(m), 0, -FRONT], [x(m), 0, FRONT]);
-    floor += `<text class="quiet" x="${tx.toFixed(1)}" y="${(ty + 12).toFixed(1)}" text-anchor="middle">${year + m / 12}</text>`;
+    floor += `<text class="quiet" x="${Math.max(24, tx).toFixed(1)}" y="${(ty + 12).toFixed(1)}" text-anchor="middle">${year + m / 12}</text>`;
   }
   for (let z = -FRONT; z <= FRONT; z += DEPTH / 4) floor += line(v, [x(0), 0, z], [x(months), 0, z], "var(--line)");
 
