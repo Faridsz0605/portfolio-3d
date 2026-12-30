@@ -26,12 +26,12 @@ const CODE = [
   /\|\s*(bash|sh|zsh|grep|awk|sed|python3?|xargs)\b|(^|\n)\s*\$\s+[a-z]|\/etc\/\w+|\.\.\/|\b(cmd|powershell)(\.exe)?\s+[-/]\w/i,
   /\bnpx\s+\w|\s--[a-z][\w-]+|\bls\s+-\w|(^|[.:]\s+|["'])echo\s+\w/im,
   /\b(cdk\s+(deploy|synth|diff|destroy|bootstrap|init)|terraform\s+(init|plan|apply|destroy)|kubectl\s+(get|apply|delete|describe|logs|exec)|aws\s+(s3\s+(ls|cp|mv|rm|sync)|sts\s|configure\b)|docker\s+(run|build|exec|ps|pull|push|compose\s+(up|down))|git\s+(push|pull|clone|commit|checkout|rebase|merge|add|status|fetch|reset))\b/i,
-  /\\[dwsb][+*{]|\[(a-z|0-9)|\(\?[:=!<]|\[\^/i, // a regular expression
-  /(?<![\w+/])[A-Za-z0-9+/]{24,}={1,2}(?!\w)/, // base64
+  /\\[dwsb]\W|\[(a-z|0-9)|\(\?[:=!<]|\[\^/i, // a regular expression
+  /(?<![\w+/])[A-Za-z0-9+/]{24,}={1,2}(?!\w)|(?<![\w+/])(?=(?:[a-z0-9]*[A-Z]+[a-z0-9]+){3})[A-Za-z0-9]{24,}/, // base64
 ];
 
 // Ordinary words in a question ("did he select data from Snowflake?"), so only a reply is held to these.
-const REPLY = [/\bselect\s+[\w.]+(\s*,\s*[\w.]+)*\s+from\s+\w/i, /\b[a-z]\w*\.[a-z]+_[a-z_]+\b/];
+const REPLY = [/\becho\s+\w/i, /\bselect\s+[\w.]+(\s*,\s*[\w.]+)*\s+from\s+\w/i, /\b[a-z]\w*\.[a-z]+_[a-z_]+\b/];
 
 /** True when a reply holds code, also in its shortest forms. */
 export const replyHasCode = (text) => looksLikeCode(text) || REPLY.some((r) => r.test(text));

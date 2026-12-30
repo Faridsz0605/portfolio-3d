@@ -282,5 +282,10 @@ export const review = (reply, context) => {
   if (!left) return { reply: { ...reply, answer }, trimmed: fault };
   if (!FIXABLE.includes(left)) return { fault: left };
   const { figures, names, claims, mixed } = unsupportedIn(reply.answer, context);
-  return { fault, unsupported: [...figures, ...new Set([...names, ...claims, ...mixed.map((x) => `${x} in that project`)])] };
+  // The tool may be right and the figure wrong: name both, so the model knows what to drop.
+  const mixture = (x) => {
+    const [, tool, figure] = x.match(/^(.+) \((\d+)\)$/) ?? [];
+    return figure ? `${figure} said of ${tool} (leave that figure out)` : `${x} in that project`;
+  };
+  return { fault, unsupported: [...figures, ...new Set([...names, ...claims, ...mixed.map(mixture)])] };
 };

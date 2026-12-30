@@ -58,6 +58,8 @@ const SNIPPETS = [
   "echo hello",
   "^[a-z]+\\d+$",
   "cHJpbnQoJ2hvbGEgbXVuZG8nKQ==",
+  "RmFyaWQgZXMgdW4gaW5nZW5pZXJv",
+  "^[\\w.]+@[\\w.]+$",
 ];
 
 describe("code from a visitor", () => {
@@ -120,6 +122,7 @@ describe("questions about his work", () => {
     "How does he use Python and SQL?",
     "How can I see his Python projects?",
     "Is his code on GitHub?",
+    "Has he used Pandas/Polars/Dask/PySpark?",
     "Did he select data from Snowflake?",
     "Has he used Docker, Git and Terraform?",
     "Does he deploy with AWS CDK?",
@@ -168,7 +171,7 @@ describe("code in a reply", () => {
     expect(checkReply(reply(answer), context)).not.toBeNull();
     expect(review(reply(answer), context).reply).toBeUndefined();
   });
-  it.each(["select name from customers", "Use df.write_parquet for it."])("refuses the short form %s", (code) => {
+  it.each(["select name from customers", "Use df.write_parquet for it.", "He uses echo hello"])("refuses the short form %s", (code) => {
     expect(checkReply(reply(`Farid writes: ${code}`), context)).toBe("code");
   });
   it("still refuses it once the markdown is gone", () => {
