@@ -18,7 +18,7 @@ const BlogPreview = () => {
   if (posts.length === 0) return null;
 
   return (
-    <section ref={ref} className="section rule" aria-labelledby="blog-preview-title">
+    <section id="latest-notes" ref={ref} className="section rule" aria-labelledby="blog-preview-title">
       <div className="page grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
         <div>
           <h2 id="blog-preview-title" className="h-section" data-reveal>{t.blog.homeTitle}</h2>

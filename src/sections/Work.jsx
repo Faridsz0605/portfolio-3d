@@ -31,7 +31,7 @@ const Work = () => {
                     </Link>
                   </header>
 
-                  <dl className="grid content-start gap-6 text-sm leading-7">
+                  <dl className="grid content-start gap-6 text-sm leading-7 max-md:hidden">
                     <div>
                       <dt className={label}>{work.labels.problem}</dt>
                       <dd className="mt-2 text-muted">{p.problem}</dd>
