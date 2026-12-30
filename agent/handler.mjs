@@ -18,7 +18,7 @@ import { languageOf } from "./text.mjs";
 
 export const DEFAULT_CONFIG = {
   enabled: true,
-  limits: { messageChars: 500, perIpPerDay: 20, totalPerDay: 500 },
+  limits: { messageChars: 500, perIpPerDay: 20, totalPerDay: 300 },
   providers: ["bedrock", "cloudflare", "openrouter"], // tried in this order
   models: {}, // { providerName: modelId }
   accountId: "", // Cloudflare account id (not a secret)
@@ -106,7 +106,7 @@ export const createHandler = (deps) => async (event) => {
     const related = links(sources.slice(0, 3).map((c) => c.id));
 
     const canary = `ref-${randomUUID().slice(0, 8)}`;
-    const instructions = instructionsFor(locale, voice, canary);
+    const instructions = instructionsFor(locale, voice, canary, day);
     const messages = messagesFor(instructions, sources, request);
 
     const context = { chunks: sources, vocabulary: chunks, guardrails, instructions, voice, canary };

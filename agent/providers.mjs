@@ -4,7 +4,7 @@
 export const PROVIDERS = {
   bedrock: {
     converse: true, // signed with the Lambda's role: there is no key to store
-    model: "us.amazon.nova-micro-v1:0",
+    model: "openai.gpt-oss-20b-1:0",
     production: true,
   },
   cloudflare: {
@@ -41,7 +41,7 @@ export const BEDROCK_MODELS = {
   "us.amazon.nova-micro-v1:0": { maxTokens: 500 },
   "amazon.nova-micro-v1:0": { maxTokens: 500 },
   // Reasoning spends tokens before the answer starts.
-  "openai.gpt-oss-20b-1:0": { maxTokens: 1200, fields: { reasoning_effort: "low" } },
+  "openai.gpt-oss-20b-1:0": { maxTokens: 900, fields: { reasoning_effort: "low" } },
 };
 
 /** A failure described by this file, so its message is safe to log. */

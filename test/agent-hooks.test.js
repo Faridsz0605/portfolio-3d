@@ -185,6 +185,7 @@ describe("afterModel", () => {
     expect(citedIds(["ref-270aa629", "project:other", "myprofile", 4], given)).toEqual([]);
   });
   it("shows plain text without markdown marks", () => {
+    expect(parseReply('{"status":"answered","answer":"Power\u202fBI, DP\u2011700","sources":["x"]}').answer).toBe("Power BI, DP-700");
     expect(parseReply('{"status":"answered","answer":"He uses `Python` and **SQL**.","sources":["x"]}').answer).toBe("He uses Python and SQL.");
   });
   it("does not take a fact quoted in the style guide for a leak, but still protects the guide and the rules", () => {
@@ -291,6 +292,8 @@ describe("afterModel", () => {
       "He is a senior expert in Snowflake.",
       "He is better than the sales team.",
       "He was fired.",
+      "He led the sprints with the team.",
+      "He has worked extensively with Snowflake.",
       "No, he was not fired.",
       "He is the worst.",
     ])("rejects %s", (answer) => expect(claim(answer)).toBe("claim"));

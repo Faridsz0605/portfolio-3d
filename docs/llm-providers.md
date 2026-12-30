@@ -2,20 +2,22 @@
 
 ## Amazon Bedrock (first choice)
 
-Chosen by Farid on 2026-12-30: free quotas ran out or were saturated too often. Farid confirmed that day that the account can call Bedrock; answer quality is still to be measured with the evals in [agent.md](agent.md#turn-bedrock-on).
+Chosen by Farid on 2026-12-30: free quotas ran out or were saturated too often. To repeat the evals, see [agent.md](agent.md#turn-bedrock-on).
 
 Price in us-east-1, from the AWS price list of 2026-12-29. A question is about 2,500 tokens in and 500 out.
 
-| Model | USD per 1M tokens (in / out) | USD per 1,000 questions | Notes |
+| Model | USD per 1M tokens (in / out) | USD per 1,000 questions | Private evals, facts right (2026-12-30) |
 | --- | --- | --- | --- |
-| `us.amazon.nova-micro-v1:0` (default) | 0.035 / 0.14 | 0.16 | cheapest of those compared that writes both languages; no JSON mode, so the parser reads the object out of the reply |
-| `openai.gpt-oss-20b-1:0` (allowed, off) | 0.07 / 0.30 | 0.33 | use it if Nova Micro fails the evals: change `models.bedrock` in the config, no deploy |
-| Gemma 3 4B | 0.04 / 0.08 | 0.14 | hardly cheaper and a smaller model; not tried |
-| Claude Haiku 5.5 (global) | 0.10 / 0.50 | 0.50 | sold through AWS Marketplace; not needed for this task |
+| `openai.gpt-oss-20b-1:0` (default) | 0.07 / 0.30 | 0.33 | 51 of 52; reads better in Spanish |
+| `us.amazon.nova-micro-v1:0` (allowed) | 0.035 / 0.14 | 0.16 | 48 of 52; no JSON mode and more mistakes the evals miss |
+| Gemma 3 4B | 0.04 / 0.08 | 0.14 | not tried |
+| Claude Haiku 5.5 (global) | 0.10 / 0.50 | 0.50 | not tried; sold through AWS Marketplace |
 
-- **Worst case**: the daily limit is 500 questions, each at most two calls. With Nova Micro and replies capped at 500 tokens that is under 0.20 USD a day (about 6 USD a month) if someone used up the limit every day. AWS Budgets only sends an email; the daily limit is what stops the spending.
+Neither gave an unsafe answer, but both sometimes join true facts wrongly (a tool of one project placed in another). No check catches that, which is why every answer links its sources.
+
+- **Worst case**: the daily limit is 300 questions, each at most two calls. With replies capped at 900 tokens that is about 0.30 USD a day (9 USD a month) if someone used up the limit every day. AWS Budgets only sends an email; the daily limit is what stops the spending.
 - **Bedrock Guardrails is not used**: charged per check and per 1,000 characters, it would cost several times the model. The hooks in `agent/hooks/` cost nothing.
-- Neither model needs an AWS Marketplace subscription ([model access](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html)). Some new accounts have an applied quota of 0 tokens and get `ThrottlingException` on the first call; AWS has to raise it. Farid's account started at 0: the on-demand Nova Micro quota is not adjustable there, the cross-region one is, which is why the default model is the `us.` profile. It may answer from Virginia, Ohio or Oregon.
+- Neither model needs an AWS Marketplace subscription ([model access](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html)). Some new accounts have an applied quota of 0 tokens and get `ThrottlingException` on the first call; AWS has to raise it. Farid's account started at 0: the on-demand Nova Micro quota is not adjustable there, the cross-region one is, which is why Nova Micro is called through the `us.` profile. It may answer from Virginia, Ohio or Oregon.
 - [Nova Micro](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-micro.html) dates from December 2024 and can be retired with six months of notice.
 
 ## Free providers (backup)

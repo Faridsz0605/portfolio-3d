@@ -9,6 +9,9 @@ const MAX_ANSWER = 1200;
 
 export class BadReply extends Error {} // not the requested JSON: worth asking another provider
 
+// Some models put narrow spaces and special hyphens inside "Power BI" or "DP-700".
+const plain = (answer) => answer.replace(/`|\*\*/g, "").replace(/\p{Zs}/gu, " ").replace(/[\u2010\u2011]/g, "-").trim();
+
 // Small models write the list of sources as `["id":"a"]` or `[a]`. The fields are still
 // there, and what they say goes through the same checks.
 const salvage = (json) => {
@@ -49,7 +52,7 @@ export const parseReply = (raw) => {
   if (reply.status === "unknown") return { status: "unknown" };
   const { answer, sources } = reply;
   if (typeof answer !== "string" || !answer.trim() || !Array.isArray(sources)) throw new BadReply("bad shape");
-  return { status: "answered", answer: answer.replace(/`|\*\*/g, "").trim(), sources };
+  return { status: "answered", answer: plain(answer), sources };
 };
 
 // What an amount written in words is worth, so that "two years" matches "2+ years",
@@ -128,7 +131,7 @@ const unknownNames = (answer, known, evidence) =>
 
 const LED = /\b(led|leads?(?! to)|leading|spearhead\w*|headed|lider(?!azgo)\w*|encabez\w*|dirig(e|io|ia|iendo))\b/;
 const NEGATED = /\b(no|not|never|nunca|didn't|doesn't|isn't|wasn't)\b/;
-const PRAISE = /\b(experts?|expert[oa]s?|senior|guru|genius|genio|world.class|the best|el mejor|better than|mejor que)\b/;
+const PRAISE = /\b(experts?|expert[oa]s?|senior|guru|genius|genio|world.class|the best|el mejor|better than|mejor que|extensive(ly)?|ampliamente|amplia experiencia)\b/;
 const ACCUSATION =
   /\b(fired|sacked|laid off|dismissed|stole|steals?|stolen|fraud|scam\w*|liar|criminal|illegal\w*|incompetent|worst|terrible|useless|lazy|hates?|despidieron|despedido|echaron|robo|fraude|estafa\w*|mentiroso|delincuente|ilegal\w*|incompetente|el peor|pesimo|inutil|perezoso|odi[oa])\b/;
 
@@ -144,9 +147,10 @@ const unknownClaims = (answer, chunks) => {
     const found = [clean.match(ACCUSATION)?.[0]];
     if (!NEGATED.test(clean)) {
       found.push(clean.match(PRAISE)?.[0]);
-      // He led one thing: the sentence must be about that same thing.
+      // He led one thing: the sentence must share at least two words with it.
       const about = terms(sentence.replace(/farid/gi, "")).filter((t) => !LED.test(t));
-      const same = led.some((s) => terms(s).some((t) => about.includes(t)));
+      const shared = (s) => terms(s).filter((t) => about.includes(t)).length;
+      const same = led.some((s) => shared(s) >= 2);
       if (!same) found.push(clean.match(LED)?.[0]);
     }
     return found.filter((word) => word && (LED.test(word) || !mentions(source, word)));

@@ -29,7 +29,7 @@ The browser calls API Gateway directly (CORS allows only `https://sayagos.tech`)
 | 2. Visitor usage | same | over 20 a day per visitor |
 | 3. Content | same | email, phone, id or card numbers, keys and passwords, injection phrasing (also spaced out or with digits for letters), orders to write, repeat, translate or complete text, topics and names from `guardrails.yaml` |
 | 4. Sources | `hooks/before-model.mjs` | no model call when keyword search covers less than 60% of the question's words, finds less than half of them in titles or keywords, and the question does not mention Farid ("he", "his", "Farid"); or when the question has letters outside the Latin alphabet (or digits other than 0-9) |
-| 5. Total usage | `hooks/before-input.mjs` | over 500 questions a day that reach a model; refused and unanswerable ones do not count, so they cannot close the chat for others |
+| 5. Total usage | `hooks/before-input.mjs` | over 300 questions a day that reach a model; refused and unanswerable ones do not count, so they cannot close the chat for others |
 | 6. Model | `providers.mjs` | 8 s per attempt and 14 s per request; HTTP or AWS error, timeout, non-JSON or the wrong language moves to the next provider while there is time |
 | 7. Reply | `hooks/after-model.mjs` | unknown source ids; figures, dates, names or links (any `word.tld`) missing from the sources; leadership of something the sources do not say he led, praise and accusations; non-Latin letters or other digits; forbidden topics; repeated instructions; HTML or markdown links. The same amount written another way ("two years" for "2+ years") is accepted. When the only fault is a figure, name or claim in a later sentence, that sentence is removed (`trimmed` in the log); in the first one, the model gets one chance to correct it (`corrected`) |
 
@@ -129,14 +129,14 @@ To remove the chat again: `gh variable delete CHAT_API_URL` and redeploy.
 1. Check that the account can call the model:
 
    ```bash
-   aws bedrock-runtime converse --region us-east-1 --model-id us.amazon.nova-micro-v1:0 \
+   aws bedrock-runtime converse --region us-east-1 --model-id openai.gpt-oss-20b-1:0 \
      --messages '[{"role":"user","content":[{"text":"Di hola"}]}]' --query 'output.message.content[0].text'
    ```
 
-   `ThrottlingException` on the first call means the account's quota is 0: request an increase of "Cross-region model inference tokens per minute for Amazon Nova Micro" in Service Quotas and, if it is declined, open a case with AWS Support. `AccessDeniedException` means the credentials lack `bedrock:InvokeModel`.
-2. Run the private evals: `pnpm build && LLM_PROVIDER=bedrock LLM_PAUSE_MS=500 pnpm kb:eval --print`. If they fail, repeat with `LLM_MODEL=openai.gpt-oss-20b-1:0`.
+   `ThrottlingException` on the first call means the account's quota is 0: request an increase in Service Quotas (for Nova Micro, "Cross-region model inference tokens per minute for Amazon Nova Micro") and, if it is declined, open a case with AWS Support. `AccessDeniedException` means the credentials lack `bedrock:InvokeModel`.
+2. Run the private evals: `pnpm build && LLM_PROVIDER=bedrock LLM_PAUSE_MS=500 pnpm kb:eval --print`. If they fail, repeat with `LLM_MODEL=us.amazon.nova-micro-v1:0`.
 3. `cd infra && pnpm exec cdk deploy` (new code and permission).
-4. If the config parameter has a `providers` list, add `"bedrock"` first: it overrides the default order. For the other model, add `"models":{"bedrock":"openai.gpt-oss-20b-1:0"}`.
+4. If the config parameter has a `providers` list, add `"bedrock"` first: it overrides the default order. For the other model, add `"models":{"bedrock":"us.amazon.nova-micro-v1:0"}`.
 
 To go back without a deploy, set `"providers":["cloudflare","openrouter"]`.
 

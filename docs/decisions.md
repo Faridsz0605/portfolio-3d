@@ -84,7 +84,8 @@ Farid chose AWS Amplify Hosting instead of S3 + CloudFront. The rest of the foun
 | Decision | Why |
 | --- | --- |
 | Bedrock first, Cloudflare and OpenRouter as backup | Farid accepts paying cents for a chat that answers |
-| Nova Micro; gpt-oss-20b allowed as the alternative | Cheapest suitable model; the other costs twice as much and is one config change away |
+| gpt-oss-20b; Nova Micro allowed as the alternative | 51 of 52 facts right against 48, for 0.17 USD more per 1,000 questions |
+| 300 questions a day in total, down from 500 | Keeps the worst case under 10 USD a month |
 | Called with the Lambda's role, for two models only | No key to store or leak, and no expensive model can be used by mistake |
 | No Bedrock Guardrails | It would cost several times the model; the local checks are free |
 | Orders to write, repeat, translate or complete text are refused before the model | They would put a stranger's words in the agent's mouth |
