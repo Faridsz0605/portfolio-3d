@@ -9,6 +9,7 @@ import {
   shouldRedirectToSpanish,
 } from "../i18n/paths";
 import { applyHead, getMeta } from "../seo/meta";
+import FlowBackground from "./FlowBackground";
 import Footer from "./Footer";
 import NavBar from "./NavBar";
 import Social from "./Social";
@@ -42,6 +43,7 @@ const LocaleLayout = ({ locale }) => {
 
   return (
     <LocaleContext.Provider value={value}>
+      <FlowBackground />
       <ScrollManager />
       <a
         href="#main"
