@@ -192,7 +192,6 @@ const site = {
     kicker: "Experiencia",
     title: "Dónde he trabajado",
     caption: "Cada bloque es un trabajo; su largo es el tiempo.",
-    pieceLabel: "Línea de tiempo en 3D con un bloque por trabajo",
     items: [
       {
         id: "arbex",
@@ -258,7 +257,6 @@ const site = {
     kicker: "Stack",
     title: "Herramientas, según su función",
     intro: "Agrupadas por el lugar que ocupa cada una en un pipeline.",
-    pieceLabel: "Torre en 3D con una losa por capa del stack",
     layers: [
       { id: "ingest", name: "Ingesta e integración", items: ["Azure Data Factory", "Power Automate", "Dataflows", "Power Query / M", "REST APIs"] },
       { id: "process", name: "Procesamiento", items: ["Python", "Pandas", "Polars", "Dask", "SQL", "T-SQL"] },
@@ -272,6 +270,7 @@ const site = {
   },
   certifications: {
     kicker: "Certificaciones",
+    caption: "Cada punto es una certificación, agrupada por quien la emite. Arrástrala para girarla.",
     title: "Certificado",
     groups: [
       { issuer: "Microsoft", years: "2026 – 2027", items: ["Microsoft Certified: Fabric Data Engineer Associate (DP-700)"] },

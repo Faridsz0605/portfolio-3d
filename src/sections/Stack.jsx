@@ -55,7 +55,7 @@ const Stack = () => {
           </ul>
 
           <div className="piece max-lg:order-first">
-            <Scene draw={draw} params={{ layers: count, active }} label={stack.pieceLabel} viewBox="0 0 560 540" />
+            <Scene draw={draw} params={{ layers: count, active }} label={stack.title} viewBox="0 0 560 540" />
           </div>
         </div>
       </div>
